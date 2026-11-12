@@ -60,7 +60,8 @@ npm run video -- f-why --format landscape --resume          # continue an interr
 npm run video -- f-why --format landscape --workers 4       # split capture across N browser instances
 ```
 
-Writes `videos/<lessonId>.mp4` + `.srt` + `.vtt` (landscape) and `.portrait.mp4/.srt/.vtt`.
+Writes `videos/<code>_<slug>.mp4` + `.srt` + `.vtt` (landscape) and `.portrait.mp4/.srt/.vtt`, e.g.
+`F1.1.2_inside-the-plc.mp4`. `code` and `slug` come from the lesson spec (falls back to `<lessonId>`).
 `videos/` is gitignored - final files are delivered separately, not committed.
 
 **On `--workers`:** worth trying, but temper expectations. In a sandbox with no GPU,
@@ -82,6 +83,8 @@ built against the shipped lesson content (not a toy example):
 ```json
 {
   "lessonId": "f-why",
+  "code": "F1.1.1",
+  "slug": "why-machines-need-controllers",
   "course": "foundations",
   "scenes": [
     {

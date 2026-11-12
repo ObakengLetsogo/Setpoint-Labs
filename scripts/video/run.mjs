@@ -5,7 +5,7 @@
  *   npm run video -- <lessonId> --preview 5,20,40   stills at those lesson seconds in .video-cache/work/<id>/<format>/preview
  *   npm run video -- <lessonId> --resume            continue a capture that was interrupted, reusing already rendered frames
  *   npm run video -- <lessonId> --workers 4          split the capture across N concurrent browser instances (default: CPU count)
- * Writes videos/<lessonId>.mp4 and .srt (landscape) and videos/<lessonId>.portrait.mp4 and .srt (portrait).
+ * Writes videos/<code>_<slug>.mp4 and .srt/.vtt (landscape) and videos/<code>_<slug>.portrait.mp4 and .srt/.vtt (portrait); falls back to <lessonId> if the spec has no code/slug.
  */
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
@@ -44,6 +44,10 @@ const specFile = path.join(VIDEO_DIR, "lessons", `${lessonId}.json`);
 if (!existsSync(specFile)) throw new Error(`No video spec at ${path.relative(ROOT, specFile)}`);
 const spec = JSON.parse(await readFile(specFile, "utf8"));
 if (!Array.isArray(spec.scenes) || spec.scenes.length === 0) throw new Error("spec.scenes must be a non empty array");
+
+// Output file name: "<code>_<slug>" (e.g. F1.1.2_inside-the-plc) so folders sort in lesson order.
+// Falls back to the lessonId when the spec has no code/slug. lessonId is still what the app uses.
+const fileBase = spec.code && spec.slug ? `${spec.code}_${spec.slug}` : lessonId;
 
 // 1. Narration, one clip per scene, all in the same voice.
 const chain = voiceChain(config, { cli: values.voice, spec: spec.voice, course: spec.course });
@@ -97,7 +101,7 @@ try {
       timeline.map((s) => ({ ...s, start: introSeconds + s.start + s.leadIn })),
       format,
     );
-    const base = format === "landscape" ? lessonId : `${lessonId}.${format}`;
+    const base = format === "landscape" ? fileBase : `${fileBase}.${format}`;
     await writeFile(path.join(outDir, `${base}.srt`), toSrt(cues));
     await writeFile(path.join(outDir, `${base}.vtt`), toVtt(cues));
 

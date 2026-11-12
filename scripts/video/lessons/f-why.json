@@ -1,5 +1,7 @@
 {
   "lessonId": "f-why",
+  "code": "F1.1.1",
+  "slug": "why-machines-need-controllers",
   "course": "foundations",
   "scenes": [
     {

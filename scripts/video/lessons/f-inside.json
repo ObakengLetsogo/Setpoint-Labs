@@ -1,5 +1,7 @@
 {
   "lessonId": "f-inside",
+  "code": "F1.1.2",
+  "slug": "inside-the-plc",
   "course": "foundations",
   "scenes": [
     {
