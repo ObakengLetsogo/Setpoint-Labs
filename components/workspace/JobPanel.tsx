@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { bundleOf, useSim } from "@/store/sim";
 import { catalog, type LessonMeta } from "@/data/catalog";
 import { IconCheck } from "@/components/ui/icons";
+import { JOB_DONE } from "@/data/voice";
+import { hush, say, useSpeaking } from "@/lib/client/narrator";
 import { Quiz } from "@/components/teach/Quiz";
 import { LessonVideo } from "@/components/teach/LessonVideo";
 import { WiringTable, WiringView } from "@/components/teach/WiringView";
@@ -50,15 +52,66 @@ function JobCard({ lesson, text }: { lesson: LessonMeta; text: string }) {
   );
 }
 
+/** Plays the current step again, and turns the voice off for good. */
+function VoiceControls({ onListen }: { onListen: () => void }) {
+  const on = useSim((s) => s.settings.voice);
+  const speaking = useSpeaking();
+  const setSetting = useSim((s) => s.setSetting);
+  const button = "inline-flex h-10 items-center gap-2 rounded-md px-3.5 text-[15px] font-semibold";
+  return (
+    <div className="mb-6 flex items-center gap-2">
+      <button type="button" onClick={speaking ? hush : onListen} className={`${button} bg-ink text-white`}>
+        <svg viewBox="0 0 16 16" width={14} height={14} fill="currentColor" aria-hidden="true">{speaking ? <path d="M3 2h4v12H3zM9 2h4v12H9z" /> : <path d="M3 1.5v13l11-6.5z" />}</svg>
+        {speaking ? "Pause" : "Listen"}
+      </button>
+      <button
+        type="button"
+        aria-pressed={!on}
+        onClick={() => {
+          setSetting("voice", !on);
+          if (on) hush();
+        }}
+        className={`${button} text-[#5d666b] hover:bg-[#eceff0] hover:text-ink`}
+      >
+        {on ? "Mute" : "Unmute"}
+      </button>
+    </div>
+  );
+}
+
 function Mission({ lesson, onQuiz }: { lesson: LessonMeta; onQuiz: () => void }) {
   const mission = bundleOf(lesson.id)!.mission!;
   const at = useSim((s) => s.missions[lesson.id] ?? 0);
   const [shown, setShown] = useState<Record<number, number>>({});
   const { startMission, setSource } = useSim.getState();
   const all = mission.objectives.length;
+  const voice = useSim((s) => s.settings.voice);
+  const speak = (...lines: string[]) => voice && say(...lines);
+  const now = mission.objectives[at];
+
+  // Say each step as the learner reaches it. Finishing one says what it proved first.
+  const said = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      said.current = null;
+      hush();
+    },
+    [],
+  );
+  useEffect(() => {
+    if (said.current === at) return;
+    const before = said.current;
+    said.current = at;
+    if (!useSim.getState().settings.voice) return;
+    const step = mission.objectives[at]?.text ?? JOB_DONE;
+    if (before !== null && at === before + 1) say(mission.objectives[before].done, step);
+    else if (at === 0) say(mission.job, step);
+    else if (at < mission.objectives.length) say(step);
+  }, [at, mission]);
   return (
     <div>
       <JobCard lesson={lesson} text={mission.job} />
+      <VoiceControls onListen={() => say(...(at === 0 ? [mission.job] : []), now?.text ?? JOB_DONE)} />
       <ol className="mt-5 flex flex-col">
         {mission.objectives.map((o, i) => {
           const state = i < at ? "done" : i === at ? "now" : "later";
@@ -77,7 +130,7 @@ function Mission({ lesson, onQuiz }: { lesson: LessonMeta; onQuiz: () => void })
                       <p key={k} className="animate-fade-up mt-2 rounded-md bg-[#fff4ec] px-3 py-2 text-[14px] leading-[1.5] text-[#7a3510]">{h}</p>
                     ))}
                     {open < o.hints.length && (
-                      <button type="button" onClick={() => setShown({ ...shown, [i]: open + 1 })} className="mt-2 text-[14px] font-semibold text-[#b5450b] hover:underline">
+                      <button type="button" onClick={() => { setShown({ ...shown, [i]: open + 1 }); speak(o.hints[open]); }} className="mt-2 text-[14px] font-semibold text-[#b5450b] hover:underline">
                         {open === 0 ? "Give me a hint" : "Another hint"}
                       </button>
                     )}

@@ -25,6 +25,8 @@ export interface Settings {
   floorGrid: boolean;
   turntable: boolean;
   sound: boolean;
+  /** Read the lesson aloud. */
+  voice: boolean;
   reduceMotion: boolean;
 }
 
@@ -33,6 +35,7 @@ export const DEFAULT_SETTINGS: Settings = {
   floorGrid: true,
   turntable: false,
   sound: false,
+  voice: true,
   reduceMotion: false,
 };
 

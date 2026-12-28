@@ -11,6 +11,7 @@
     "video": "node scripts/video/run.mjs",
     "video:setup": "bash scripts/video/setup-kokoro.sh",
     "video:setup:piper": "bash scripts/video/setup.sh",
+    "voice": "tsx scripts/content/voice.mts",
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/db/migrate.mts",
