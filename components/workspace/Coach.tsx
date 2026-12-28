@@ -17,13 +17,13 @@ const AGAIN_MS = 9000;
 const STUCK_MS = 50_000;
 
 /** Watches the learner work and explains what happens, as a teacher at the bench would. Draws the subtitle. */
-export function Coach({ mission, rigId }: { mission?: Mission; rigId?: RigId }) {
+export function Coach({ mission, remarks: own, rigId }: { mission?: Mission; remarks?: Remark[]; rigId?: RigId }) {
   const voice = useSim((s) => s.settings.voice);
   const line = useLine();
   useEffect(() => setMuted(!voice), [voice]);
 
   useEffect(() => {
-    const remarks = remarksFor(rigId, mission?.remarks);
+    const remarks = remarksFor(rigId, own);
     const seen = new Set<Remark>();
     const lastSaid = new Map<Remark, number>();
     let waiting: { event: string; from: number; at: number }[] = [];
@@ -81,7 +81,7 @@ export function Coach({ mission, rigId }: { mission?: Mission; rigId?: RigId }) 
       clearInterval(clock);
       hush();
     };
-  }, [mission, rigId]);
+  }, [mission, own, rigId]);
 
   if (line?.kind !== "remark") return null;
   return (

@@ -4,7 +4,7 @@
 
 import type { RigPart } from "@/rigs/types";
 import { SHARED_LINES } from "./remarks";
-import type { Mission } from "./types";
+import type { Mission, Remark } from "./types";
 
 /** A short, stable name for a line of text (cyrb53). */
 export function voiceId(text: string) {
@@ -31,11 +31,14 @@ export const partLine = (p: Pick<RigPart, "name" | "description">) => `${p.name}
 /** Said when a lesson without a mission is done. */
 export const LESSON_DONE = "Well done. That is this lesson finished.";
 
-type Spoken = { summaryGoal: string; steps: string[]; mission?: Mission };
+type Spoken = { summaryGoal: string; steps: string[]; mission?: Mission; remarks?: Remark[] };
 
 /** Every line one lesson can speak, besides the ones it shares with its machine. */
-export const lessonLines = ({ summaryGoal, steps, mission: m }: Spoken) =>
-  m ? [m.job, ...m.objectives.flatMap((o) => [o.text, ...o.hints, o.done]), ...m.remarks.map((r) => r.say)] : [summaryGoal, ...steps];
+export const lessonLines = ({ summaryGoal, steps, mission: m, remarks = [] }: Spoken) =>
+[
+  ...(m ? [m.job, ...m.objectives.flatMap((o) => [o.text, ...o.hints, o.done])] : [summaryGoal, ...steps]),
+  ...remarks.map((r) => r.say),
+];
 
 /** Lines any lesson can speak: about the machines, their faults and finishing. */
 export const sharedLines = (rigs: { parts: RigPart[] }[]) => [...SHARED_LINES, ...rigs.flatMap((r) => r.parts.map(partLine)), JOB_DONE, LESSON_DONE];

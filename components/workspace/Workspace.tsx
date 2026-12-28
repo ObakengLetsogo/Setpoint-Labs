@@ -145,7 +145,7 @@ export function Workspace({ lessonId }: { lessonId: string }) {
           </aside>
           <div ref={right} className={`order-1 flex min-h-0 flex-col lg:order-2 ${sandbox ? "lg:col-span-2" : ""} ${pane === "program" || sandbox ? "flex-1" : ""}`}>
             <div className="flex h-[40dvh] shrink-0 flex-col lg:h-[var(--split)]" style={{ "--split": `${split}%` } as React.CSSProperties}>
-              <MachineView><Coach mission={bundle?.mission} rigId={lesson?.rig} /></MachineView>
+              <MachineView><Coach mission={bundle?.mission} remarks={bundle?.remarks} rigId={lesson?.rig} /></MachineView>
               <OperatorPanel />
             </div>
             <div role="separator" aria-orientation="horizontal" aria-label="Resize" onPointerDown={drag} className="hidden h-2 shrink-0 cursor-row-resize touch-none items-center justify-center bg-anthracite lg:flex">

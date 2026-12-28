@@ -5,6 +5,7 @@ import { scan, type Memory } from "@/engine/scan";
 import { lessons } from "@/data/lessons";
 import { rigFor } from "@/rigs";
 import { chooseRemark, eventsBetween } from "@/lib/coach";
+import { LESSON_REMARKS } from "./lesson-remarks";
 import { remarksFor } from "./remarks";
 import type { Mission, Remark } from "./types";
 
@@ -84,7 +85,7 @@ describe("missions", () => {
         const inputs = rig.readInputs(p, {}, {});
         for (let k = 0; running && k < 2; k++) memory = scan(program, { ...memory, ...inputs }, 100).memory;
         for (const e of events) {
-          const r = chooseRemark(remarksFor(l.rig, l.mission!.remarks), e, seen, memory, inputs, running);
+          const r = chooseRemark(remarksFor(l.rig, LESSON_REMARKS[l.id]), e, seen, memory, inputs, running);
           if (r) seen.add(r);
           said.push(r ? r.say.slice(0, 34) : "");
         }

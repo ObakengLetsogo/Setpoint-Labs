@@ -5,10 +5,12 @@ import type { RigId } from "./curriculum";
 import { rigFor } from "@/rigs";
 import type { Remark } from "./types";
 
+/** Comes before everything else: with the PLC stopped, nothing a program would do can happen. */
+const STOPPED: Remark = { on: "press:*", when: (m, i, r) => !r, say: "The PLC is on Stop, so it ignores the button. Switch it to Run first.", again: true };
+
 const COMMON: Remark[] = [
   { on: "run", say: "The PLC is running. Again and again it reads the inputs, solves the program, and sets the outputs." },
   { on: "stop", say: "The PLC is on Stop. It has switched every output off, and it ignores the buttons until you run it again." },
-  { on: "press:*", when: (m, i, r) => !r, say: "The PLC is on Stop, so it ignores the button. Switch it to Run first.", again: true },
   { on: "switch:estop", say: "The emergency stop is wired so that it cuts power itself. It does not wait for the program." },
   { on: "unswitch:estop", say: "The emergency stop is released. A safe machine stays off until someone starts it again." },
   { on: "stuck", say: "Take your time. Read the step again, and follow the green line on the ladder to see where it stops." },
@@ -86,7 +88,7 @@ const faultRemarks = (rig: RigId): Remark[] =>
     return say ? [{ on: `fault:${f.key}`, say }] : [];
   });
 
-export const remarksFor = (rig: RigId | undefined, own: Remark[] = []): Remark[] => [...own, ...(rig ? [...(RIG[rig] ?? []), ...faultRemarks(rig)] : []), ...COMMON];
+export const remarksFor = (rig: RigId | undefined, own: Remark[] = []): Remark[] => [STOPPED, ...own, ...(rig ? [...(RIG[rig] ?? []), ...faultRemarks(rig)] : []), ...COMMON];
 
 /** Every shared line, so each gets a recording. */
-export const SHARED_LINES = [...new Set([...[...COMMON, ...Object.values(RIG).flat()].map((r) => r.say), ...Object.values(FAULTS)])];
+export const SHARED_LINES = [...new Set([...[STOPPED, ...COMMON, ...Object.values(RIG).flat()].map((r) => r.say), ...Object.values(FAULTS)])];

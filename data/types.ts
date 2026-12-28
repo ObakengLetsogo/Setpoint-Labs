@@ -93,7 +93,6 @@ export interface Mission {
   job: string;
   start: string[];
   objectives: Objective[];
-  remarks: Remark[];
 }
 
 /** What a lesson author writes. Title, icon, track, number and rig come from data/curriculum.ts. */

@@ -1,4 +1,5 @@
 import "server-only";
+import { LESSON_REMARKS } from "@/data/lesson-remarks";
 import { lessons } from "@/data/lessons";
 import { TEACH } from "@/data/teach";
 import { quizFor } from "@/data/quizzes";
@@ -18,7 +19,8 @@ export function wireBundle(id: string): WireBundle | null {
     stOnly: l.stOnly,
     rigOptions: l.rigOptions,
     checkpoint: l.checkpoint ? { steps: l.checkpoint.steps.map((f) => f.toString()), message: l.checkpoint.message } : undefined,
-    mission: l.mission ? { ...l.mission, objectives: l.mission.objectives.map((o) => ({ ...o, when: o.when.map((f) => f.toString()) })), remarks: l.mission.remarks.map((r) => ({ ...r, when: r.when?.toString() })) } : undefined,
+    mission: l.mission ? { ...l.mission, objectives: l.mission.objectives.map((o) => ({ ...o, when: o.when.map((f) => f.toString()) })) } : undefined,
+    remarks: (LESSON_REMARKS[l.id] ?? []).map((r) => ({ ...r, when: r.when?.toString() })),
     teach,
     quiz: quizFor(id),
   };

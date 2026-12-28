@@ -54,7 +54,7 @@ export function HomeBench() {
       </div>
       {ready && bundle ? (
         <>
-          <div className="flex h-[440px] flex-col sm:h-[500px]"><MachineView><Coach mission={mission} rigId={metaOf(id!)?.rig} /></MachineView><OperatorPanel /></div>
+          <div className="flex h-[440px] flex-col sm:h-[500px]"><MachineView><Coach mission={mission} remarks={bundle.remarks} rigId={metaOf(id!)?.rig} /></MachineView><OperatorPanel /></div>
           <div className="h-[290px] border-t-[6px] border-anthracite"><LadderEditor key={id} /></div>
           <Link href={`/learn/${id}`} className="flex items-center justify-between gap-4 border-t border-[#d9dedf] px-5 py-4 text-[17px] font-semibold hover:bg-[#f4f6f6]">Open “{title}” full screen <span aria-hidden="true">→</span></Link>
         </>

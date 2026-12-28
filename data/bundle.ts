@@ -21,14 +21,17 @@ export interface LessonBundle {
   rigOptions?: RigOptions;
   checkpoint?: { steps: CheckpointStep[]; message: string };
   mission?: Mission;
+  /** What the teacher says about this program. */
+  remarks: Remark[];
   teach: LessonTeach;
   quiz: QuizQuestion[];
   /** The video lecture, with short lived signed URLs, once one is uploaded and published. */
   video?: LessonVideo;
 }
 
-type WireMission = Omit<Mission, "objectives" | "remarks"> & { objectives: (Omit<Objective, "when"> & { when: string[] })[]; remarks: (Omit<Remark, "when"> & { when?: string })[] };
-export type WireBundle = Omit<LessonBundle, "checkpoint" | "mission"> & { checkpoint?: { steps: string[]; message: string }; mission?: WireMission };
+type WireMission = Omit<Mission, "objectives"> & { objectives: (Omit<Objective, "when"> & { when: string[] })[] };
+type WireRemark = Omit<Remark, "when"> & { when?: string };
+export type WireBundle = Omit<LessonBundle, "checkpoint" | "mission" | "remarks"> & { checkpoint?: { steps: string[]; message: string }; mission?: WireMission; remarks: WireRemark[] };
 
 const toFunction = (src: string): unknown => new Function(`"use strict"; return (${src});`)();
 const toStep = (src: string) => toFunction(src) as CheckpointStep;
@@ -38,6 +41,7 @@ export function revive(w: WireBundle): LessonBundle {
   return {
     ...w,
     checkpoint: w.checkpoint ? { steps: w.checkpoint.steps.map(toStep), message: w.checkpoint.message } : undefined,
-    mission: w.mission ? { ...w.mission, objectives: w.mission.objectives.map((o) => ({ ...o, when: o.when.map(toStep) })), remarks: w.mission.remarks.map((r) => ({ ...r, when: r.when === undefined ? undefined : (toFunction(r.when) as Remark["when"]) })) } : undefined,
+    mission: w.mission ? { ...w.mission, objectives: w.mission.objectives.map((o) => ({ ...o, when: o.when.map(toStep) })) } : undefined,
+    remarks: w.remarks.map((r) => ({ ...r, when: r.when === undefined ? undefined : (toFunction(r.when) as Remark["when"]) })),
   };
 }
