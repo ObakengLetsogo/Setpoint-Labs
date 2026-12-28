@@ -145,7 +145,9 @@ function Guided({ lesson, at, setAt, onQuiz }: { lesson: LessonMeta; at: number;
   const done = useSim((s) => Boolean(s.completed[lesson.id]));
   const setSetting = useSim((s) => s.setSetting);
   const opened = useRef(at);
-  const wasDone = useRef(done);
+  // The machine can be satisfied early, but the lesson ends when the last step does.
+  const finished = done && at >= steps.length;
+  const wasFinished = useRef(finished);
 
   useEffect(() => {
     // Coming back from another tab picks up at the same step.
@@ -154,14 +156,15 @@ function Guided({ lesson, at, setAt, onQuiz }: { lesson: LessonMeta; at: number;
     return hush;
   }, [goal, steps]);
   useEffect(() => {
-    if (done && !wasDone.current && useSim.getState().settings.voice) say(LESSON_DONE);
-    wasDone.current = done;
-  }, [done]);
+    if (finished && !wasFinished.current && useSim.getState().settings.voice) say(LESSON_DONE);
+    wasFinished.current = finished;
+  }, [finished]);
 
   const go = (i: number) => {
     setAt(i);
-    if (i >= steps.length) hush();
-    else if (useSim.getState().settings.voice) say(steps[i]);
+    if (i >= steps.length) {
+      if (!done) hush();
+    } else if (useSim.getState().settings.voice) say(steps[i]);
   };
   return (
     <div>
@@ -184,7 +187,8 @@ function Guided({ lesson, at, setAt, onQuiz }: { lesson: LessonMeta; at: number;
           </li>
         ))}
       </ol>
-      {done && <Finished lesson={lesson} onQuiz={onQuiz} />}
+      {finished && <Finished lesson={lesson} onQuiz={onQuiz} />}
+      {at >= steps.length && !done && <p className="mt-5 text-[15px] leading-[1.5] text-[#3b454a]">Almost done. The machine has not done its part yet. Go back to any step and try it on the bench.</p>}
     </div>
   );
 }

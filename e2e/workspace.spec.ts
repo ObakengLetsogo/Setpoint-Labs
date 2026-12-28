@@ -102,3 +102,18 @@ test("the machine stays still while nobody touches the view", async ({ page }) =
   await page.waitForTimeout(9000);
   expect(await spots()).toBe(before);
 });
+
+test("a lesson is finished after its last step, not when the machine first does its part", async ({ page }) => {
+  await page.goto("/learn/foundations-1?fx=none");
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  const start = page.getByRole("button", { name: "Hold Start", exact: true });
+  await start.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(1500);
+  await page.mouse.up();
+  await expect.poll(() => page.evaluate(() => JSON.stringify(localStorage).includes("foundations-1"))).toBe(true);
+  await expect(page.getByText("Job done.")).toHaveCount(0);
+  for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Done, next step" }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page.getByText("Job done.").or(page.getByText("Almost done."))).toBeVisible();
+});
