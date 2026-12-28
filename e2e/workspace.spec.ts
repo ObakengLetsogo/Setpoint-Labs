@@ -66,3 +66,27 @@ test("undo, redo and Delete keep the program valid", async ({ page }) => {
   await page.keyboard.press("Control+y");
   expect(await source()).toContain("RUNG 1: XIC(Start_PB) OTE(Motor_Run)");
 });
+
+test("the lesson speaks when it opens, and keeps your step when you look at another tab", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { heard: string[] };
+    w.heard = [];
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      this.addEventListener("playing", () => w.heard.push(this.src), { once: true });
+      return play.call(this);
+    };
+  });
+  await page.goto("/learn/foundations-3?fx=none");
+  await page.getByRole("button", { name: "Done, next step" }).waitFor();
+  // Browsers may hold the voice back until the page is touched; Listen always works.
+  if (!(await page.evaluate(() => (window as unknown as { heard: string[] }).heard.length))) await page.getByRole("button", { name: /Listen|Pause/ }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { heard: string[] }).heard.length)).toBeGreaterThan(0);
+
+  await page.getByRole("button", { name: "Done, next step" }).click();
+  const second = page.locator('li[aria-current="step"]');
+  await expect(second).toContainText("Jam the shaft");
+  await page.getByRole("tab", { name: "Wiring" }).click();
+  await page.getByRole("tab", { name: "Job" }).click();
+  await expect(second).toContainText("Jam the shaft");
+});

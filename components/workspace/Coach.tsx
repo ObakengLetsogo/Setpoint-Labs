@@ -5,7 +5,7 @@ import type { RigId } from "@/data/curriculum";
 import { remarksFor } from "@/data/remarks";
 import type { Mission, Remark } from "@/data/types";
 import { partLine } from "@/data/voice";
-import { hush, remark, setMuted, useLine } from "@/lib/client/narrator";
+import { hushRemarks, remark, setMuted, useLine } from "@/lib/client/narrator";
 import { chooseRemark, eventsBetween } from "@/lib/coach";
 import { rigFor } from "@/rigs";
 import { useSim } from "@/store/sim";
@@ -79,7 +79,7 @@ export function Coach({ mission, remarks: own, rigId }: { mission?: Mission; rem
     return () => {
       off();
       clearInterval(clock);
-      hush();
+      hushRemarks();
     };
   }, [mission, own, rigId]);
 

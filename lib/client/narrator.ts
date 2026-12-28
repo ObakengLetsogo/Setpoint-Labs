@@ -71,6 +71,11 @@ export function hush() {
   tell(null);
 }
 
+/** Drops a reaction, but never the lesson's own words. */
+export function hushRemarks() {
+  if (current?.kind !== "step") hush();
+}
+
 export function setMuted(on: boolean) {
   if (muted === on) return;
   muted = on;

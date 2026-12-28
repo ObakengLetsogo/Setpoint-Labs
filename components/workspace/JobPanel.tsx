@@ -140,15 +140,17 @@ function Mission({ lesson, onQuiz }: { lesson: LessonMeta; onQuiz: () => void })
 }
 
 /** A lesson as steps to follow, one at a time. The learner says when each is done; the machine marks the end. */
-function Guided({ lesson, onQuiz }: { lesson: LessonMeta; onQuiz: () => void }) {
+function Guided({ lesson, at, setAt, onQuiz }: { lesson: LessonMeta; at: number; setAt: (i: number) => void; onQuiz: () => void }) {
   const { goal, steps } = bundleOf(lesson.id)!.teach;
   const done = useSim((s) => Boolean(s.completed[lesson.id]));
   const setSetting = useSim((s) => s.setSetting);
-  const [at, setAt] = useState(0);
+  const opened = useRef(at);
   const wasDone = useRef(done);
 
   useEffect(() => {
-    if (useSim.getState().settings.voice) say(goal, steps[0]);
+    // Coming back from another tab picks up at the same step.
+    const i = opened.current;
+    if (useSim.getState().settings.voice && i < steps.length) say(...(i === 0 ? [goal] : []), steps[i]);
     return hush;
   }, [goal, steps]);
   useEffect(() => {
@@ -190,6 +192,7 @@ function Guided({ lesson, onQuiz }: { lesson: LessonMeta; onQuiz: () => void }) 
 /** What to do, why it works, how it is wired, and a quiz. */
 export function JobPanel({ lesson, tab, setTab }: { lesson: LessonMeta; tab: JobTab; setTab: (t: JobTab) => void }) {
   const bundle = bundleOf(lesson.id);
+  const [steps, setSteps] = useState<Record<string, number>>({});
   if (!bundle) return null;
   const { teach } = bundle;
   return (
@@ -202,7 +205,7 @@ export function JobPanel({ lesson, tab, setTab }: { lesson: LessonMeta; tab: Job
         ))}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-8 pt-5" role="tabpanel">
-        {tab === "job" && (bundle.mission ? <Mission lesson={lesson} onQuiz={() => setTab("quiz")} /> : <Guided lesson={lesson} onQuiz={() => setTab("quiz")} />)}
+        {tab === "job" && (bundle.mission ? <Mission key={lesson.id} lesson={lesson} onQuiz={() => setTab("quiz")} /> : <Guided key={lesson.id} lesson={lesson} at={steps[lesson.id] ?? 0} setAt={(i) => setSteps((s) => ({ ...s, [lesson.id]: i }))} onQuiz={() => setTab("quiz")} />)}
         {tab === "learn" && (
           <div className="flex flex-col gap-6">
             <p className="text-[16px] leading-[1.6] text-ink">{bundle.summary}</p>
