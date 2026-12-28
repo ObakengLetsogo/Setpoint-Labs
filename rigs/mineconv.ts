@@ -28,7 +28,7 @@ export const mineConveyor: RigDef = {
   name: "Crusher and conveyor chain",
   headline: ["Conveyor", "chain"],
   tagline: "Pull-wires · Belt sway and slip · Crusher feed",
-  view: { target: [0, 1.6, 0], scale: 1.18 },
+  view: { target: [0.2, 1.5, 0.2], scale: 1.12, theta: 0.42 },
   tags: [
     { tag: "Start_PB", address: "I0.0", kind: "input", color: "#2e9e5b", connectsTo: "Control room start, NO" },
     { tag: "Stop_PB", address: "I0.1", kind: "input", color: "#d64545", connectsTo: "Control room stop, NC" },

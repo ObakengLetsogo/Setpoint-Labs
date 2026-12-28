@@ -291,3 +291,9 @@ body {
 .stage-room {
   background: radial-gradient(120% 90% at 50% 18%, #eef1f1 0%, #d5dbdc 45%, #a9b2b5 100%);
 }
+
+/* Cut-out renders carry a shadow that reaches the edge of the picture; this fades it out. */
+.soft-edge {
+  mask-image: linear-gradient(to right, transparent, #000 7%, #000 90%, transparent), linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent);
+  mask-composite: intersect;
+}

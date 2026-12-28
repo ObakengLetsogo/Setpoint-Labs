@@ -23,7 +23,7 @@ export function LessonGate({ lesson, status }: { lesson: LessonMeta; status: Con
         </div>
       </section>
     );
-  const next = encodeURIComponent(`/#lesson`);
+  const next = encodeURIComponent(`/learn/${lesson.id}`);
   const level = levelOfLesson(lesson.id);
   const levelName = level ? `Level ${"FPE".indexOf(level) + 1}: ${LEVEL_NAMES[level]}` : "the full course";
   return (

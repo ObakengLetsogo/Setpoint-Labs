@@ -1,5 +1,7 @@
 "use client";
 
+/* eslint-disable react-hooks/immutability -- three.js objects are changed in place, outside React */
+
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
@@ -349,7 +351,7 @@ export default function Scene({ framing = "page", manual = false }: { framing?: 
       <Studio />
       <KeyLight soft={!narrow && fx !== "none"} />
       <directionalLight position={[9, 5, -8]} intensity={0.7} color="#d6e8ff" />
-      {framing === "full" && !manual && <Floor />}
+      {framing === "full" && !manual && fx !== "cutout" && <Floor />}
       <CurrentRig />
       <ContactShadows position={[0, FLOOR_Y, 0]} scale={[20, 16]} blur={2} opacity={0.5} far={1.6} resolution={1024} color="#2a2f36" />
       <Effects fx={fx} />

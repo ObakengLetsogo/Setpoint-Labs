@@ -61,9 +61,7 @@ export function LadderEditor() {
   const [armed, setArmed] = useState<Instr | null>(null);
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
   const [aim, setAim] = useState<string | null>(null);
-  const past = useRef<string[]>([]);
-  const future = useRef<string[]>([]);
-  const [, bump] = useState(0);
+  const [history, setHistory] = useState<{ past: string[]; future: string[] }>({ past: [], future: [] });
   const openNext = useRef(false);
 
   useEffect(() => {
@@ -74,35 +72,27 @@ export function LadderEditor() {
     return () => ro.disconnect();
   }, []);
 
-  useEffect(() => {
-    past.current = [];
-    future.current = [];
-    setSelection(null);
-    setArmed(null);
-  }, [lessonId]);
-
   const apply = useCallback(
     (change: (src: string) => string) => {
       const before = useSim.getState().sources[lessonId] ?? "";
       const after = change(before);
       if (after === before) return;
-      past.current = [...past.current.slice(-99), before];
-      future.current = [];
+      setHistory((h) => ({ past: [...h.past.slice(-99), before], future: [] }));
       useSim.getState().setSource(after);
-      bump((n) => n + 1);
     },
     [lessonId],
   );
   const travel = useCallback(
-    (from: typeof past, to: typeof past) => {
-      const next = from.current.pop();
+    (way: "undo" | "redo") => {
+      const from = way === "undo" ? history.past : history.future;
+      const next = from.at(-1);
       if (next === undefined) return;
-      to.current.push(useSim.getState().sources[lessonId] ?? "");
+      const now = useSim.getState().sources[lessonId] ?? "";
+      setHistory(way === "undo" ? { past: from.slice(0, -1), future: [...history.future, now] } : { past: [...history.past, now], future: from.slice(0, -1) });
       useSim.getState().setSource(next);
       setSelection(null);
-      bump((n) => n + 1);
     },
-    [lessonId],
+    [lessonId, history],
   );
 
   const inner = Math.max(width - 2, ...(program?.rungs.map(rungWidth) ?? [0]));
@@ -226,11 +216,10 @@ export function LadderEditor() {
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === "z") {
         e.preventDefault();
-        if (e.shiftKey) travel(future, past);
-        else travel(past, future);
+        travel(e.shiftKey ? "redo" : "undo");
       } else if (mod && e.key.toLowerCase() === "y") {
         e.preventDefault();
-        travel(future, past);
+        travel("redo");
       } else if ((e.key === "Delete" || e.key === "Backspace") && selection) {
         e.preventDefault();
         remove();
@@ -273,8 +262,8 @@ export function LadderEditor() {
           ))}
         </div>
         <div className="flex shrink-0 items-center border-l border-[#d9dedf] px-1.5">
-          <button type="button" className={tool} disabled={!past.current.length} onClick={() => travel(past, future)} title="Undo (Ctrl+Z)">Undo</button>
-          <button type="button" className={`${tool} hidden sm:flex`} disabled={!future.current.length} onClick={() => travel(future, past)} title="Redo (Ctrl+Y)">Redo</button>
+          <button type="button" className={tool} disabled={!history.past.length} onClick={() => travel("undo")} title="Undo (Ctrl+Z)">Undo</button>
+          <button type="button" className={`${tool} hidden sm:flex`} disabled={!history.future.length} onClick={() => travel("redo")} title="Redo (Ctrl+Y)">Redo</button>
         </div>
       </div>
 

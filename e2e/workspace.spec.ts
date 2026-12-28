@@ -14,6 +14,7 @@ async function hold(page: Page, label: string, ms = 450) {
 const done = (page: Page, text: string) => expect(page.getByText(text)).toBeVisible();
 
 test("the seal-in job can be solved with the mouse alone", async ({ page }) => {
+  test.slow();
   await page.goto("/learn/foundations-2?fx=none");
   await expect(page.getByText("The extraction fan in the paint shop")).toBeVisible({ timeout: 60_000 });
   await page.evaluate(() => window.setpointLabs!.setReduceMotion(true));

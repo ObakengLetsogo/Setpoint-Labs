@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 type Api = NonNullable<Window["setpointLabs"]>;
 
 async function open(page: Page, lessonId: string) {
-  await page.goto("/");
+  await page.goto("/labs");
   await page.waitForFunction(() => Boolean(window.setpointLabs), null, { timeout: 60_000 });
   await page.evaluate((id) => {
     const api = window.setpointLabs!;
@@ -106,7 +106,7 @@ test.describe("access", () => {
   test("a paid lesson asks a visitor to sign in and never sends its content", async ({ page }) => {
     const res = await page.request.get("/api/lessons/m-lift");
     expect(res.status()).toBe(401);
-    await page.goto("/");
+    await page.goto("/labs");
     await page.waitForFunction(() => Boolean(window.setpointLabs), null, { timeout: 60_000 });
     await page.evaluate(() => window.setpointLabs!.load("m-lift"));
     await expect(page.getByRole("link", { name: "Sign in" }).last()).toBeVisible();

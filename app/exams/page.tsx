@@ -110,7 +110,7 @@ async function Exams({ error, booked: justBooked }: { error?: string; booked?: b
                 </div>
               )}
               {!s.canStart && !s.openAttempt && s.blocked && <p className="text-[13px] text-muted-ink">{s.blocked}</p>}
-              <Link href="/#labs" className={ghostButtonClass}>Practise in the labs</Link>
+              <Link href="/#course" className={ghostButtonClass}>Practise in the labs</Link>
             </div>
           </section>
         );

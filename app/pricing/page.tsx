@@ -71,7 +71,7 @@ export default function PricingPage() {
           <p className="mt-1 text-[13px] text-muted-ink">No account needed to start.</p>
           <p className="mt-5 font-display text-[34px] font-bold text-ink">R0</p>
           <Features items={["Foundation chapters 1 and 2", "The full 3D simulator", "Sandbox on the motor starter"]} />
-          <Link href="/" className="mt-5 inline-flex justify-center rounded-xl border border-[#dfe2e6] px-4 py-2.5 text-[14px] font-semibold text-ink hover:border-ink/30">Start learning</Link>
+          <Link href="/learn/foundations-2" className="mt-5 inline-flex justify-center rounded-xl border border-[#dfe2e6] px-4 py-2.5 text-[14px] font-semibold text-ink hover:border-ink/30">Start learning</Link>
         </section>
         {levels.map((p) => <PlanCard key={p.id} p={p} unit="12 months" />)}
       </div>

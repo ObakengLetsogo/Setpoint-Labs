@@ -56,7 +56,7 @@ export function MachineView() {
   const selected = useSim((s) => s.selected);
   const part = rig.parts.find((p) => p.id === selected);
   const { rotate, zoomBy, resetView, select } = useSim.getState();
-  const btn = "flex h-9 w-9 items-center justify-center text-[#30393d] hover:bg-white";
+  const btn = "h-9 w-9 items-center justify-center text-[#30393d] hover:bg-white";
   return (
     <div className="stage-room relative min-h-0 flex-1 overflow-hidden">
       <Scene framing="full" />
@@ -75,11 +75,11 @@ export function MachineView() {
         </div>
       )}
       <div className="absolute bottom-3 right-3 flex overflow-hidden rounded-lg border border-black/10 bg-[#f4f6f6]/90 backdrop-blur">
-        <button type="button" aria-label="Turn left" onClick={() => rotate(-1)} className={btn}><IconRotateLeft size={16} /></button>
-        <button type="button" aria-label="Turn right" onClick={() => rotate(1)} className={btn}><IconRotateRight size={16} /></button>
-        <button type="button" aria-label="Zoom out" onClick={() => zoomBy(0.8)} className={btn}><IconZoomOut size={16} /></button>
-        <button type="button" aria-label="Zoom in" onClick={() => zoomBy(1.25)} className={btn}><IconZoomIn size={16} /></button>
-        <button type="button" aria-label="See the whole machine" onClick={() => { select(null); resetView(); }} className={btn}><IconCrosshair size={16} /></button>
+        <button type="button" aria-label="Turn left" onClick={() => rotate(-1)} className={`${btn} max-sm:hidden flex`}><IconRotateLeft size={16} /></button>
+        <button type="button" aria-label="Turn right" onClick={() => rotate(1)} className={`${btn} max-sm:hidden flex`}><IconRotateRight size={16} /></button>
+        <button type="button" aria-label="Zoom out" onClick={() => zoomBy(0.8)} className={`${btn} max-sm:hidden flex`}><IconZoomOut size={16} /></button>
+        <button type="button" aria-label="Zoom in" onClick={() => zoomBy(1.25)} className={`${btn} max-sm:hidden flex`}><IconZoomIn size={16} /></button>
+        <button type="button" aria-label="See the whole machine" onClick={() => { select(null); resetView(); }} className={`${btn} flex`}><IconCrosshair size={16} /></button>
       </div>
     </div>
   );

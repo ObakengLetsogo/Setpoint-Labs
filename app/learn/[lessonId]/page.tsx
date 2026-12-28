@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 async function Lesson({ params }: { params: Props["params"] }) {
   const id = decodeURIComponent((await params).lessonId);
   if (!metaOf(id) && !sandboxRig(id)) notFound();
-  return <Workspace lessonId={id} />;
+  return <Workspace key={id} lessonId={id} />;
 }
 
 export default function LearnPage({ params }: Props) {

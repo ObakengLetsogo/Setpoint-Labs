@@ -60,6 +60,7 @@ function TextEditor({ st }: { st: boolean }) {
 }
 
 function ProgramPane({ stOnly }: { stOnly: boolean }) {
+  const lessonId = useSim((s) => s.lessonId);
   const codeLang = useSim((s) => s.codeLang);
   const setCodeLang = useSim((s) => s.setCodeLang);
   const [text, setText] = useState(false);
@@ -78,7 +79,7 @@ function ProgramPane({ stOnly }: { stOnly: boolean }) {
           </button>
         ))}
       </div>
-      <div className="min-h-0 flex-1">{view === "ladder" ? <LadderEditor /> : <TextEditor st={view === "st"} />}</div>
+      <div className="min-h-0 flex-1">{view === "ladder" ? <LadderEditor key={lessonId} /> : <TextEditor st={view === "st"} />}</div>
     </div>
   );
 }
@@ -88,34 +89,35 @@ export function Workspace({ lessonId }: { lessonId: string }) {
   const lesson = metaOf(lessonId);
   const sandbox = isSandbox(lessonId);
   const rig = useRig();
-  const [ready, setReady] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [tab, setTab] = useState<JobTab>("job");
   const [pane, setPane] = useState<"job" | "program">("job");
   const [split, setSplit] = useState(50);
   const right = useRef<HTMLDivElement>(null);
   useSim((s) => s.contentVersion);
-  const loaded = useSim((s) => s.lessonId);
+  // The store opens this lesson after the first render; until then it still holds the last one.
+  const ready = useSim((s) => s.lessonId) === lessonId;
   const status = useSim((s) => s.contentStatus[lessonId]);
   const user = useSim((s) => s.account?.user);
   const bundle = bundleOf(lessonId);
+  const account = useSim((s) => s.account);
+  // The motor starter is free to play with; the other machines come with a plan.
+  const locked = sandbox && rig.id !== "motor-starter" && !account?.paid;
 
   useEffect(() => {
     void useSim.persist.rehydrate();
     useSim.getState().setLesson(lessonId);
-    setReady(true);
     void useSim.getState().loadAccount().then(startSync);
-    setTab("job");
     return () => useSim.getState().setRunning(false);
   }, [lessonId]);
 
   useEffect(() => {
-    if (ready && loaded === lessonId && bundle?.mission && useSim.getState().missions[lessonId] === undefined) useSim.getState().startMission();
-  }, [ready, loaded, bundle, lessonId]);
+    if (ready && bundle?.mission && useSim.getState().missions[lessonId] === undefined) useSim.getState().startMission();
+  }, [ready, bundle, lessonId]);
 
   const i = catalog.findIndex((l) => l.id === lessonId);
   const step = "flex h-9 w-8 items-center justify-center rounded-md text-[#c5cdcf] hover:bg-white/10 hover:text-white";
-  const open = sandbox || Boolean(bundle);
+  const open = (sandbox && !locked) || Boolean(bundle);
 
   const drag = (e: React.PointerEvent) => {
     const box = right.current!.getBoundingClientRect();
@@ -175,7 +177,18 @@ export function Workspace({ lessonId }: { lessonId: string }) {
           </div>
         </div>
       ) : (
-        <div className="mx-auto w-full max-w-[640px] px-4 pt-16">{lesson && <LessonGate lesson={lesson} status={status} />}</div>
+        <div className="mx-auto w-full max-w-[640px] px-4 pt-16">{lesson && <LessonGate lesson={lesson} status={status} />}
+          {locked && account && (
+            <section className="rounded-xl bg-white px-6 py-10 text-center">
+              <h1 className="text-[24px] font-semibold">Free play on the {rig.name.toLowerCase()} comes with a plan</h1>
+              <p className="mx-auto mt-2 max-w-[44ch] text-[16px] leading-[1.55] text-[#3b454a]">Any level or the monthly plan opens the sandbox on every machine. The motor starter is free.</p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <Link href="/pricing" className="rounded-md bg-accent px-5 py-3 text-[16px] font-semibold text-white">See plans</Link>
+                <Link href="/learn/sandbox:motor-starter" className="rounded-md border border-[#98a2a5] px-5 py-3 text-[16px] font-semibold">Use the motor starter</Link>
+              </div>
+            </section>
+          )}
+        </div>
       )}
       <CourseDrawer open={drawer} onClose={() => setDrawer(false)} current={lessonId} />
     </div>
