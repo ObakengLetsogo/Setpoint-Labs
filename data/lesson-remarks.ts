@@ -2,15 +2,11 @@
 // the machine itself (faults, trips, the PLC being stopped) are in remarks.ts and need no repeating here.
 // Server only: this describes how paid lessons work.
 
+import { BLOCKED, FOUNDATION_REMARKS } from "./remarks-foundation";
 import type { Remark } from "./types";
 
-/** Reasons the motor cannot start that have nothing to do with the program. */
-const BLOCKED: Remark[] = [
-  { on: "press:start", when: (m, i) => !i.EStop_OK, say: "The emergency stop is still pressed. It cuts the wire to the motor's contactor, whatever the program says. Release it first.", again: true },
-  { on: "press:start", when: (m, i) => !i.Overload_OK, say: "The overload has tripped, so the contactor has no power. Reset the overload first.", again: true },
-];
-
 export const LESSON_REMARKS: Record<string, Remark[]> = {
+  ...FOUNDATION_REMARKS,
   "f-why": [
     ...BLOCKED,
     { on: "press:start", when: (m, i) => Boolean(m.Motor_Run) && !i.Stop_PB, say: "Start gives power a way in. The rung reads true, so the PLC turns the motor on. No relay was wired to do that.", show: ["Start_PB", "Motor_Run"] },
