@@ -6,7 +6,7 @@ import type { LessonMeta } from "@/data/catalog";
 import type { ContentStatus } from "@/store/sim";
 import { useSim } from "@/store/sim";
 import type { RigId } from "@/data/curriculum";
-import { roomOf, roomStyle } from "@/data/rooms";
+import { BLUE, roomStyle } from "@/data/rooms";
 import { LEVEL_NAMES } from "@/config/plans";
 import { levelOfLesson } from "@/data/access";
 
@@ -32,9 +32,9 @@ export function LessonGate({ lesson, status }: { lesson: LessonMeta; status: Con
   const level = levelOfLesson(lesson.id);
   const levelName = level ? `Level ${"FPE".indexOf(level) + 1}: ${LEVEL_NAMES[level]}` : "the full course";
   const picture = PICTURES[lesson.rig];
-  const strong = "rounded-md bg-ink px-5 py-3 text-[17px] font-semibold text-white hover:bg-black";
+  const strong = "rounded-md bg-accent px-5 py-3 text-[17px] font-semibold text-white hover:brightness-95";
   return (
-    <section id="lesson" className="room overflow-hidden rounded-xl" style={roomStyle(roomOf(lesson.rig))}>
+    <section id="lesson" className="room overflow-hidden rounded-xl" style={roomStyle(BLUE)}>
       <div className="px-6 pt-8 sm:px-9">
         <h2 className="text-balance font-display text-[clamp(44px,7vw,72px)] font-extrabold uppercase leading-[0.88]">{lesson.title}</h2>
         <p className="mt-4 max-w-[46ch] text-[18px] leading-[1.5]">

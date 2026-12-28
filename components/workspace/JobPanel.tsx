@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { bundleOf, useSim } from "@/store/sim";
 import { catalog, type LessonMeta } from "@/data/catalog";
-import { roomOf, roomStyle } from "@/data/rooms";
 import { IconCheck } from "@/components/ui/icons";
 import { Quiz } from "@/components/teach/Quiz";
 import { LessonVideo } from "@/components/teach/LessonVideo";
@@ -41,10 +40,10 @@ function Finished({ lesson, onQuiz }: { lesson: LessonMeta; onQuiz: () => void }
   );
 }
 
-/** The top of the job, painted like the room its machine stands in. */
+/** The top of the job: which machine, and what is wrong with it. */
 function JobCard({ lesson, text }: { lesson: LessonMeta; text: string }) {
   return (
-    <div className="room -mx-5 -mt-5 mb-6 px-5 pb-6 pt-6" style={roomStyle(roomOf(lesson.rig))}>
+    <div className="mb-6 border-b border-[#d9dedf] pb-6">
       <h1 className="text-balance font-display text-[40px] font-extrabold uppercase leading-[0.9]">{lesson.title}</h1>
       <p className="mt-3 text-[16.5px] leading-[1.5]">{text}</p>
     </div>

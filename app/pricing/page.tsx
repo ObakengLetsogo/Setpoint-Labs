@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ENDORSEMENT_CENTS, EXAM_PRICES, FREE_RESIT_AFTER_DAYS, LEVEL_NAMES, LEVELS, PLANS, RESIT_CENTS, VOUCHER_MONTHS, rand, type Level } from "@/config/plans";
 import { CURRICULUM } from "@/data/curriculum";
-import { ROOMS, roomStyle, type Room } from "@/data/rooms";
+import { BLUE, LIGHT, roomStyle } from "@/data/rooms";
 import { BuyButton } from "@/components/site/BuyButton";
 import { EnquiryForm } from "@/components/site/EnquiryForm";
 import { SiteShell } from "@/components/site/SiteShell";
@@ -23,10 +23,10 @@ const FAQ: [string, string][] = [
 const card = "rounded-xl border border-[#d5dadb] bg-white p-6";
 const display = "font-display font-extrabold uppercase leading-[0.88] tracking-[-0.01em]";
 
-const LEVEL_CARDS: { id: string; level: Level; room: Room; image: string; size: [number, number]; gets: string[] }[] = [
-  { id: "level-f", level: "F", room: ROOMS.yellow, image: "motor-starter", size: [1437, 788], gets: ["Wire and program a motor starter", "Timers, counters and safety circuits", "Read drawings and commission a panel"] },
-  { id: "level-p", level: "P", room: ROOMS.green, image: "pickplace", size: [1440, 701], gets: ["Sequence conveyors and machines", "Tune PID loops and set up drives", "Design and validate safety systems"] },
-  { id: "level-e", level: "E", room: ROOMS.red, image: "safety", size: [1377, 725], gets: ["Structured text and reusable code", "Networks, SCADA and whole plants", "A final plant project with an assessor"] },
+const LEVEL_CARDS: { id: string; level: Level; image: string; size: [number, number]; gets: string[] }[] = [
+  { id: "level-f", level: "F", image: "motor-starter", size: [1437, 788], gets: ["Wire and program a motor starter", "Timers, counters and safety circuits", "Read drawings and commission a panel"] },
+  { id: "level-p", level: "P", image: "pickplace", size: [1440, 701], gets: ["Sequence conveyors and machines", "Tune PID loops and set up drives", "Design and validate safety systems"] },
+  { id: "level-e", level: "E", image: "safety", size: [1377, 725], gets: ["Structured text and reusable code", "Networks, SCADA and whole plants", "A final plant project with an assessor"] },
 ];
 
 const lessonsIn = (l: Level) => CURRICULUM.filter((t) => t.level === l).flatMap((t) => t.chapters.flatMap((c) => c.lessons)).length;
@@ -50,7 +50,7 @@ export default function PricingPage() {
         {LEVEL_CARDS.map((c) => {
           const p = plan(c.id);
           return (
-            <section key={c.id} className="room flex flex-col overflow-hidden rounded-xl" style={roomStyle(c.room)}>
+            <section key={c.id} className="room flex flex-col overflow-hidden rounded-xl" style={roomStyle(LIGHT)}>
               <div className="p-6 pb-0">
                 <h2 className={`${display} text-[56px]`}>{LEVEL_NAMES[c.level]}</h2>
                 <p className="mt-3 flex items-baseline gap-2"><span className="text-[34px] font-bold tabular-nums">{rand(p.priceCents)}</span><span className="text-[16px]">for 12 months</span></p>
@@ -62,14 +62,14 @@ export default function PricingPage() {
                   {c.gets.map((g) => <li key={g} className="flex gap-2.5"><IconCheck size={18} strokeWidth={3} className="mt-0.5 shrink-0" />{g}</li>)}
                   <li className="mt-1 text-[15.5px]">Exam {rand(EXAM_PRICES[c.level])}, bought when you are ready</li>
                 </ul>
-                <div className="[&_button]:!h-13 [&_button]:!rounded-md [&_button]:!bg-ink [&_button]:!text-[17px]"><BuyButton planId={p.id} perSeat={false} minSeats={1} priceCents={p.priceCents} organisation={false} label={`Start ${LEVEL_NAMES[c.level]}`} /></div>
+                <div className="[&_button]:!h-13 [&_button]:!rounded-md [&_button]:!text-[17px]"><BuyButton planId={p.id} perSeat={false} minSeats={1} priceCents={p.priceCents} organisation={false} label={`Start ${LEVEL_NAMES[c.level]}`} /></div>
               </div>
             </section>
           );
         })}
       </div>
 
-      <section className="room mt-3 grid overflow-hidden rounded-xl lg:grid-cols-[6fr_6fr]" style={roomStyle(ROOMS.blue)}>
+      <section className="room mt-3 grid overflow-hidden rounded-xl lg:grid-cols-[6fr_6fr]" style={roomStyle(BLUE)}>
         <div className="p-6 sm:p-10">
           <h2 className={`${display} text-[clamp(48px,5vw,72px)]`}>All three levels, exams included</h2>
           <p className="mt-5 flex flex-wrap items-baseline gap-x-3"><span className="text-[46px] font-bold leading-none tabular-nums">{rand(bundle.priceCents)}</span><span className="text-[17px]">for 12 months</span></p>

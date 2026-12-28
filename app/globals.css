@@ -289,7 +289,6 @@ body {
 
 /* A painted room, lit from above. The colour comes from data/rooms.ts. */
 .room {
-  --room: #79bcd4;
   color: var(--room-ink, #1b2430);
-  background: radial-gradient(110% 95% at 55% 8%, color-mix(in oklab, var(--room), white 24%) 0%, var(--room) 52%, color-mix(in oklab, var(--room), black 13%) 100%);
+  background: radial-gradient(110% 95% at 55% 8%, color-mix(in oklab, var(--room), white 22%) 0%, var(--room) 52%, color-mix(in oklab, var(--room), black 13%) 100%);
 }

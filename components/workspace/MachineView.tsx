@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { markerScreen } from "@/components/stage/annotationBus";
 import { IconCrosshair, IconRotateLeft, IconRotateRight, IconZoomIn, IconZoomOut } from "@/components/ui/icons";
-import { roomOf, roomStyle } from "@/data/rooms";
+import { BLUE, roomStyle } from "@/data/rooms";
 import type { Annotation } from "@/rigs/types";
 import { useRig, useSim } from "@/store/sim";
 
@@ -59,7 +59,7 @@ export function MachineView() {
   const { rotate, zoomBy, resetView, select } = useSim.getState();
   const btn = "h-9 w-9 items-center justify-center text-[#30393d] hover:bg-white";
   return (
-    <div className="room relative min-h-0 flex-1 overflow-hidden" style={roomStyle(roomOf(rig.id))}>
+    <div className="room relative min-h-0 flex-1 overflow-hidden" style={roomStyle(BLUE)}>
       <Scene framing="full" />
       <div className="pointer-events-none absolute inset-0 [&>button]:pointer-events-auto">
         {rig.annotations.map((a) => (

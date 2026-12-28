@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ROOMS, roomStyle } from "@/data/rooms";
+import { BLUE, roomStyle } from "@/data/rooms";
 import { HomeStart } from "./HomeStart";
 
 /**
@@ -49,7 +49,7 @@ export function PlantHero() {
 
   const wire = `h-[5px] rounded-full transition-colors duration-150 ${on ? "bg-[#5ff0bf] shadow-[0_0_18px_2px_rgba(95,240,191,0.75)]" : "bg-white/35"}`;
   return (
-    <section className="room relative isolate overflow-hidden" style={roomStyle(ROOMS.blue)}>
+    <section className="room relative isolate overflow-hidden" style={roomStyle(BLUE)}>
       <div className="relative order-2 aspect-[5/4] w-full overflow-hidden sm:aspect-[16/9] lg:absolute lg:inset-0 lg:aspect-auto" aria-hidden="true">
         <Image src="/film/plant-still.webp" alt="" fill priority sizes="(min-width: 1024px) 100vw, 170vw" className="object-cover object-[86%_50%]" />
         <video ref={film} src="/film/plant.mp4" muted loop playsInline preload="auto" className={`absolute inset-0 h-full w-full object-cover object-[86%_50%] transition-opacity duration-500 ${on ? "opacity-100 !duration-100" : "opacity-0"}`} />
