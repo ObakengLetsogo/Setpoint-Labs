@@ -8,7 +8,9 @@ import { useInputs, useSim } from "@/store/sim";
 import { contactorClosed, motorStarter, partById, type PartId, type Physical } from "@/rigs/motorStarter";
 import type { PhysicalState } from "@/rigs/types";
 import { Cable, Decal, Dome, GLOW, GlowCtxValue, GlowScope, RBox, RCyl, Screw, ScrewRow, type V3 } from "./pbr";
+import { Batch } from "./Batch";
 import { PlatePrint } from "./PlatePrint";
+import { ExtractionFan, GlandCable, InductionMotor } from "./machines";
 
 /** This rig's physical state, typed. The store holds every rig's state as a plain record. */
 const ms = (p: PhysicalState) => p as unknown as Physical;
@@ -109,7 +111,7 @@ function Plate() {
   if (!useShown("plate")) return null;
   return (
     <group>
-      <RBox size={[12.6, 0.24, 8.6]} position={[0, -0.12, 0]} radius={0.1} kind="zinc" color="#b9bec3" />
+      <RBox size={[12.6, 0.24, 8.6]} position={[0, -0.12, 0]} radius={0.1} kind="paint" color="#38434a" />
       <PlatePrint />
       {[-5.95, 5.95].flatMap((x) => [-4.0, 4.0].map((z) => <Screw key={`${x}${z}`} position={[x, 0.015, z]} r={0.13} kind="zinc" />))}
     </group>
@@ -118,11 +120,13 @@ function Plate() {
 
 function DinRail({ x, z, length }: { x: number; z: number; length: number }) {
   return (
+    <Batch>
     <group position={[x, 0, z]}>
       <RBox size={[length, 0.06, 0.5]} position={[0, 0.03, 0]} radius={0.012} kind="zinc" color={C.zinc} />
       <RBox size={[length, 0.12, 0.08]} position={[0, 0.1, -0.21]} radius={0.012} kind="zinc" color={C.zinc} />
       <RBox size={[length, 0.12, 0.08]} position={[0, 0.1, 0.21]} radius={0.012} kind="zinc" color={C.zinc} />
     </group>
+    </Batch>
   );
 }
 
@@ -145,23 +149,27 @@ function Duct({ x0, x1, z, depth = 0.5, height = 0.56, axis = "x" }: { x0: numbe
       <RBox size={[len + 0.06, 0.05, depth + 0.07]} position={[0, height + 0.02, 0]} radius={0.02} kind="plastic" color="#d6dadf" />
     </group>
   );
-  return axis === "x" ? <group position={[mid, 0, z]}>{body}</group> : <group position={[z, 0, mid]} rotation={[0, Math.PI / 2, 0]}>{body}</group>;
+  const lot = <Batch>{body}</Batch>;
+  return axis === "x" ? <group position={[mid, 0, z]}>{lot}</group> : <group position={[z, 0, mid]} rotation={[0, Math.PI / 2, 0]}>{lot}</group>;
 }
 
 /* -------------------------------------------------------------- devices */
 
 function TerminalCover({ width, z, count }: { width: number; z: number; count: number }) {
   return (
+    <Batch>
     <group position={[0, 0, z]}>
       <RBox size={[width, 0.1, 0.36]} position={[0, 1.43, 0]} radius={0.03} kind="plastic" color={C.cover} />
       <ScrewRow from={-width / 2 + 0.13} to={width / 2 - 0.13} y={1.495} z={0} count={count} r={0.045} kind="brass" />
     </group>
+    </Batch>
   );
 }
 
 function Breaker() {
   return (
     <Part id="mcb">
+      <Batch>
       <group position={[-4.6, 0.12, -2.2]}>
         <RBox size={[1.08, 1.3, 1.8]} position={[0, 0.65, 0]} radius={0.06} color={C.housing} />
         <RBox size={[1.0, 0.04, 0.62]} position={[0, 1.31, 0.02]} radius={0.015} color="#d4d8dc" />
@@ -176,6 +184,7 @@ function Breaker() {
         <ScrewRow from={-0.33} to={0.33} y={1.31} z={-0.74} count={3} kind="zinc" />
         <ScrewRow from={-0.33} to={0.33} y={1.31} z={0.74} count={3} kind="zinc" />
       </group>
+      </Batch>
     </Part>
   );
 }
@@ -381,8 +390,8 @@ function TerminalBlock({ x, label, color }: { x: number; label: string; color: s
 function Terminals() {
   return (
     <Part id="terminals">
-      <DinRail x={-2.85} z={X1.z} length={5.0} />
-      {X1.control.map((l, i) => (
+      <Batch>
+            {X1.control.map((l, i) => (
         <TerminalBlock key={l} x={X1.controlX(i)} label={l} color={i === 6 ? "#4f7fc9" : "#c9ced3"} />
       ))}
       {X1.power.map((l, i) => (
@@ -394,6 +403,8 @@ function Terminals() {
       {[-5.27, -2.7, -1.56, -0.42].map((x) => (
         <RBox key={x} size={[0.1, 0.85, 1.0]} position={[x, 0.545, X1.z]} radius={0.03} color={C.orange} />
       ))}
+      </Batch>
+      <DinRail x={-2.85} z={X1.z} length={5.0} />
     </Part>
   );
 }
@@ -494,13 +505,15 @@ function Station() {
     <>
       {shown && (
         <Explode offset={1.4}>
+          <Batch>
           <RBox size={[3.5, 1.08, 1.6]} position={[ST.x, 0.54, ST.z]} radius={0.14} kind="paint" color={C.enclosure} />
           <RBox size={[3.34, 0.02, 1.44]} position={[ST.x, 1.085, ST.z]} radius={0.01} kind="plastic" color="#e8eaec" />
           {[-4.9, -1.7].flatMap((x) => [ST.z - 0.63, ST.z + 0.63].map((z) => <Screw key={`${x}${z}`} position={[x, 1.1, z]} r={0.055} />))}
-          <PilotLamp x={-4.3} on={runLamp} color="#39d27f" label="RUN" />
-          <PilotLamp x={-3.4} on={faultLamp} color="#ff4f4f" label="FAULT" />
           <RCyl r={0.17} h={0.2} position={[ST.x, 0.6, ST.z - 0.86]} rotation={[Math.PI / 2, 0, 0]} kind="plastic" color="#3a3f45" fillet={0.03} />
           <RCyl r={0.12} h={0.08} position={[ST.x, 0.6, ST.z - 0.98]} rotation={[Math.PI / 2, 0, 0]} kind="plastic" color="#2b3036" fillet={0.02} />
+          </Batch>
+          <PilotLamp x={-4.3} on={runLamp} color="#39d27f" label="RUN" />
+          <PilotLamp x={-3.4} on={faultLamp} color="#ff4f4f" label="FAULT" />
         </Explode>
       )}
       <PushButton id="start" x={-4.65} color={C.green} label="START" />
@@ -517,85 +530,13 @@ function Station() {
 const M = { x: 3.9, y: 1.42, z: 1.0 };
 
 function Motor() {
-  const coupling = useRef<THREE.Group>(null);
-  useFrame((_, dt) => {
-    if (coupling.current) coupling.current.rotation.x -= Number(useSim.getState().physical.motorSpeed) * dt * 14;
-  });
-  const ribs = Array.from({ length: 22 }, (_, i) => (i / 22) * Math.PI * 2);
   return (
     <Part id="motor">
-      <group>
-        <RBox size={[2.6, 0.12, 1.9]} position={[M.x - 0.1, 0.06, M.z]} radius={0.04} kind="zinc" color="#b9c0c7" />
-        {[M.x - 0.85, M.x + 0.85].map((x) => (
-          <group key={x}>
-            <RBox size={[0.46, 0.4, 1.6]} position={[x, 0.32, M.z]} radius={0.05} kind="brushed" color={C.aluDark} />
-            <Screw position={[x, 0.13, x < M.x ? M.z - 0.62 : M.z + 0.62]} r={0.07} />
-          </group>
-        ))}
-        <group position={[M.x, M.y, M.z]}>
-          <group rotation={[0, 0, Math.PI / 2]}>
-            <RCyl r={0.92} h={2.3} kind="brushed" color={C.alu} segments={64} fillet={0.03} />
-          </group>
-          {ribs.map((a) => (
-            <group key={a} rotation={[a, 0, 0]}>
-              <RBox size={[2.18, 0.14, 0.045]} position={[0, 0.96, 0]} radius={0.018} kind="brushed" color={C.alu} />
-            </group>
-          ))}
-          <group rotation={[0, 0, Math.PI / 2]}>
-            <RCyl r={0.98} h={0.22} position={[0, -1.24, 0]} kind="brushed" color={C.aluDark} segments={64} fillet={0.05} />
-            <RCyl r={0.98} h={0.2} position={[0, 1.24, 0]} kind="brushed" color={C.aluDark} segments={64} fillet={0.05} />
-            <RCyl r={0.36} h={0.12} position={[0, -1.4, 0]} kind="brushed" color={C.alu} segments={48} fillet={0.03} />
-          </group>
-          <group position={[-1.68, 0, 0]}>
-            <group rotation={[0, 0, Math.PI / 2]}>
-              <RCyl r={1.0} h={0.72} kind="paint" color={C.paint} segments={64} fillet={0.08} />
-            </group>
-            {Array.from({ length: 16 }, (_, i) => (
-              <group key={i} rotation={[(i / 16) * Math.PI * 2, 0, 0]}>
-                <RBox size={[0.36, 0.03, 0.09]} position={[0.02, 1.0, 0]} radius={0.012} kind="plastic" color="#1b1f24" />
-              </group>
-            ))}
-            {[0.78, 0.6, 0.42, 0.24].map((r) => (
-              <mesh key={r} position={[-0.362, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
-                <ringGeometry args={[r - 0.07, r, 48]} />
-                <meshStandardMaterial color="#15191d" roughness={0.9} />
-              </mesh>
-            ))}
-            <mesh position={[-0.363, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
-              <circleGeometry args={[0.12, 32]} />
-              <meshStandardMaterial color="#3a4047" roughness={0.6} />
-            </mesh>
-          </group>
-          <group ref={coupling} position={[1.42, 0, 0]}>
-            <group rotation={[0, 0, Math.PI / 2]}>
-              <RCyl r={0.11} h={0.62} position={[0, -0.22, 0]} kind="steel" color="#d5dade" segments={32} fillet={0.02} />
-              <RCyl r={0.3} h={0.28} position={[0, -0.6, 0]} kind="steel" color="#aeb6bd" segments={48} fillet={0.04} />
-              <RCyl r={0.3} h={0.06} position={[0, -0.76, 0]} kind="plastic" color={C.orange} segments={48} fillet={0.015} />
-            </group>
-            <RBox size={[0.3, 0.05, 0.06]} position={[0.18, 0.11, 0]} radius={0.01} kind="steel" color="#9aa2aa" />
-            {[0, 1, 2, 3].map((i) => (
-              <group key={i} rotation={[(i * Math.PI) / 2 + 0.4, 0, 0]}>
-                <RCyl r={0.035} h={0.03} position={[0.81, 0.19, 0]} rotation={[0, 0, Math.PI / 2]} kind="plastic" color="#1b1f24" segments={12} fillet={0.005} />
-              </group>
-            ))}
-          </group>
-        </group>
-        <RBox size={[0.9, 0.46, 0.84]} position={[M.x - 0.15, 2.6, M.z]} radius={0.06} kind="brushed" color={C.alu} />
-        <RBox size={[0.98, 0.07, 0.92]} position={[M.x - 0.15, 2.86, M.z]} radius={0.03} kind="brushed" color={C.aluDark} />
-        {[M.x - 0.52, M.x + 0.22].flatMap((x) => [M.z - 0.38, M.z + 0.38].map((z) => <Screw key={`${x}${z}`} position={[x, 2.9, z]} r={0.04} kind="steel" />))}
-        <RCyl r={0.12} h={0.2} position={[M.x - 0.15, 2.58, M.z + 0.52]} rotation={[Math.PI / 2, 0, 0]} kind="plastic" color="#2f343a" fillet={0.03} />
-        <group position={[M.x + 0.15, M.y + 0.68, M.z + 0.7]} rotation={[0.8, 0, 0]}>
-          <RBox size={[1.0, 0.02, 0.5]} radius={0.008} kind="zinc" color="#d9dde1" />
-          <Decal
-            text={"3~ MOTOR  TEFC  IE3\n1.1 kW   400 V   2.6 A\n1420 rpm   50 Hz   IP55"}
-            position={[0, 0.012, 0]}
-            width={0.92}
-            height={0.44}
-            align="left"
-            color="#1f242a"
-            family="ui-monospace, Menlo, monospace"
-            weight={600}
-          />
+      <RBox size={[4.15, 0.1, 2.5]} position={[M.x + 0.25, 0.05, M.z]} radius={0.04} kind="zinc" color="#c3c9cc" />
+      <group position={[M.x, M.y, M.z]}>
+        <InductionMotor speedKey="motorSpeed" plate={"3~ MOTOR  TEFC  IE3\n1.1 kW   400 V   2.6 A\n1420 rpm   50 Hz   IP55"} />
+        <group position={[1.96, 0, 0]}>
+          <ExtractionFan speedKey="motorSpeed" floor={-1.32} />
         </group>
       </group>
     </Part>
@@ -674,6 +615,7 @@ function Wiring() {
 
   return (
     <group>
+      <Batch>
       <Duct x0={-5.75} x1={1.55} z={LOWER.z} depth={LOWER.depth} height={LOWER.h} />
       <Duct x0={-5.75} x1={1.55} z={UPPER.z} depth={UPPER.depth} height={UPPER.h} />
       <Duct x0={UPPER.z + UPPER.depth / 2} x1={LOWER.z - LOWER.depth / 2} z={-5.98} depth={0.42} height={0.5} axis="z" />
@@ -738,12 +680,11 @@ function Wiring() {
           points={[[X1.motorX(i), X1_TOP + 0.02, X1_FRONT], [X1.motorX(i), 0.9, X1_FRONT + 0.14], [X1.motorX(i), 0.5, X1_FRONT + 0.3], [-0.9 + i * 0.03, 0.26, 1.96]]}
         />
       ))}
-      <Cable
-        color="#3a4047"
-        radius={0.1}
-        glow={power ? 0.1 : 0}
-        points={[[-0.9, 0.24, 1.97], [0.6, 0.22, 2.2], [2.2, 0.24, 2.45], [3.4, 0.3, 2.42], [M.x - 0.15, 0.9, 2.42], [M.x - 0.15, 2.1, 2.3], [M.x - 0.15, 2.58, 1.86], [M.x - 0.15, 2.58, 1.62]]}
+      <GlandCable
+        from={[M.x - 0.2, 2.62, M.z + 0.47]}
+        points={[[-0.9, 0.24, 1.97], [0.4, 0.16, 2.3], [1.7, 0.14, 2.62], [3.0, 0.2, 2.7], [M.x - 0.32, 0.8, 2.66], [M.x - 0.2, 2.0, 2.3], [M.x - 0.2, 2.6, 1.9], [M.x - 0.2, 2.62, 1.6]]}
       />
+      </Batch>
     </group>
   );
 }
@@ -766,13 +707,12 @@ export function MotorStarterRig({ only = null }: { only?: RigPiece[] | null }) {
     };
   }, []);
 
-  useFrame((state, dt) => {
+  useFrame((_, dt) => {
     const g = group.current;
     if (!g) return;
     const { settings } = useSim.getState();
     if (settings.turntable && !settings.reduceMotion) spin.current += dt * 0.18;
     g.rotation.y = spin.current;
-    g.position.y = settings.reduceMotion || only ? 0 : Math.sin(state.clock.elapsedTime * 0.8) * 0.03;
   });
 
   return (

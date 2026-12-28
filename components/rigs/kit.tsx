@@ -3,6 +3,8 @@
 import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { Batch } from "@/components/stage/Batch";
+import { InductionMotor } from "@/components/stage/machines";
 import { useInputs, useRig, useSim } from "@/store/sim";
 import { Decal, Dome, GlowScope, RBox, RCyl, Screw, ScrewRow, type V3 } from "@/components/stage/pbr";
 
@@ -90,7 +92,7 @@ export function Explode({ offset, children }: { offset: number; children: ReactN
   return <group ref={ref}>{children}</group>;
 }
 
-/** Root for a rig scene: gentle float, optional turntable, and releasing held buttons when the pointer lifts. */
+/** Root for a rig scene: optional turntable, and releasing held buttons when the pointer lifts. */
 export function RigRoot({ only, children }: { only?: string[] | null; children: ReactNode }) {
   const group = useRef<THREE.Group>(null);
   const spin = useRef(0);
@@ -115,7 +117,6 @@ export function RigRoot({ only, children }: { only?: string[] | null; children: 
     const { settings } = useSim.getState();
     if (settings.turntable && !settings.reduceMotion) spin.current += dt * 0.18;
     g.rotation.y = spin.current;
-    g.position.y = settings.reduceMotion || only ? 0 : Math.sin(state.clock.elapsedTime * 0.8) * 0.03;
   });
 
   return (
@@ -136,7 +137,7 @@ export function BasePlate({ w, d, x = 0, z = 0 }: { w: number; d: number; x?: nu
   if (!useShown("plate")) return null;
   return (
     <group position={[x, 0, z]}>
-      <RBox size={[w, 0.24, d]} position={[0, -0.12, 0]} radius={0.1} kind="zinc" color="#b9bec3" />
+      <RBox size={[w, 0.24, d]} position={[0, -0.12, 0]} radius={0.1} kind="paint" color="#38434a" />
       {[-w / 2 + 0.35, w / 2 - 0.35].flatMap((sx) => [-d / 2 + 0.35, d / 2 - 0.35].map((sz) => <Screw key={`${sx}${sz}`} position={[sx, 0.015, sz]} r={0.12} kind="zinc" />))}
     </group>
   );
@@ -144,11 +145,13 @@ export function BasePlate({ w, d, x = 0, z = 0 }: { w: number; d: number; x?: nu
 
 export function DinRail({ x, z, length }: { x: number; z: number; length: number }) {
   return (
+    <Batch>
     <group position={[x, 0, z]}>
       <RBox size={[length, 0.06, 0.5]} position={[0, 0.03, 0]} radius={0.012} kind="zinc" color={K.zinc} />
       <RBox size={[length, 0.12, 0.08]} position={[0, 0.1, -0.21]} radius={0.012} kind="zinc" color={K.zinc} />
       <RBox size={[length, 0.12, 0.08]} position={[0, 0.1, 0.21]} radius={0.012} kind="zinc" color={K.zinc} />
     </group>
+    </Batch>
   );
 }
 
@@ -295,46 +298,24 @@ export function PilotLamp({ tag, position, color, label }: { tag: string; positi
 export function MotorModel({ speedKey, scale = 1, label = "3~ MOTOR  TEFC  IE3" }: { speedKey: string; scale?: number; label?: string }) {
   const coupling = useRef<THREE.Group>(null);
   useFrame((_, dt) => {
-    if (coupling.current) coupling.current.rotation.x -= Number(useSim.getState().physical[speedKey] ?? 0) * dt * 14;
+    if (coupling.current) coupling.current.rotation.x -= Number(useSim.getState().physical[speedKey] ?? 0) * Math.min(dt, 0.05) * 13;
   });
-  const ribs = Array.from({ length: 18 }, (_, i) => (i / 18) * Math.PI * 2);
-  const y = 1.42;
   return (
     <group scale={scale}>
-      <RBox size={[2.6, 0.12, 1.9]} position={[-0.1, 0.06, 0]} radius={0.04} kind="zinc" color="#b9c0c7" />
-      {[-0.85, 0.85].map((x) => (
-        <RBox key={x} size={[0.46, 0.4, 1.6]} position={[x, 0.32, 0]} radius={0.05} kind="brushed" color={K.aluDark} />
-      ))}
-      <group position={[0, y, 0]}>
-        <group rotation={[0, 0, Math.PI / 2]}>
-          <RCyl r={0.92} h={2.3} kind="brushed" color={K.alu} segments={48} fillet={0.03} />
-        </group>
-        {ribs.map((a) => (
-          <group key={a} rotation={[a, 0, 0]}>
-            <RBox size={[2.18, 0.14, 0.045]} position={[0, 0.96, 0]} radius={0.018} kind="brushed" color={K.alu} />
-          </group>
-        ))}
-        <group rotation={[0, 0, Math.PI / 2]}>
-          <RCyl r={0.98} h={0.22} position={[0, -1.24, 0]} kind="brushed" color={K.aluDark} segments={48} fillet={0.05} />
-          <RCyl r={0.98} h={0.2} position={[0, 1.24, 0]} kind="brushed" color={K.aluDark} segments={48} fillet={0.05} />
-        </group>
-        <group position={[-1.68, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <RCyl r={1.0} h={0.72} kind="paint" color={K.paint} segments={48} fillet={0.08} />
-        </group>
-        <group ref={coupling} position={[1.42, 0, 0]}>
+      <RBox size={[2.6, 0.12, 2.1]} position={[-0.1, 0.06, 0]} radius={0.04} kind="zinc" color="#c3c9cc" />
+      <group position={[0, 1.42, 0]}>
+        <InductionMotor speedKey={speedKey} plate={`3~ INDUCTION MOTOR\n${label}\nIE3   TEFC   IP55`} />
+        <group ref={coupling} rotation={[0, 0, 0]} position={[2.02, 0, 0]}>
           <group rotation={[0, 0, Math.PI / 2]}>
-            <RCyl r={0.11} h={0.62} position={[0, -0.22, 0]} kind="steel" color="#d5dade" segments={24} fillet={0.02} />
-            <RCyl r={0.3} h={0.28} position={[0, -0.6, 0]} kind="steel" color="#aeb6bd" segments={32} fillet={0.04} />
-            <RCyl r={0.3} h={0.06} position={[0, -0.76, 0]} kind="plastic" color={K.orange} segments={32} fillet={0.015} />
+            <RCyl r={0.32} h={0.28} kind="steel" color="#b7bfc4" segments={40} fillet={0.04} />
+            <RCyl r={0.33} h={0.07} position={[0, -0.16, 0]} kind="plastic" color={K.orange} segments={40} fillet={0.015} />
           </group>
-          <RBox size={[0.3, 0.05, 0.06]} position={[0.18, 0.11, 0]} radius={0.01} kind="steel" color="#9aa2aa" />
+          {[0, 1, 2, 3].map((i) => (
+            <group key={i} rotation={[(i * Math.PI) / 2, 0, 0]}>
+              <RCyl r={0.04} h={0.04} position={[0.2, 0.2, 0]} rotation={[0, 0, Math.PI / 2]} kind="zinc" color="#5f6b72" segments={6} fillet={0.006} />
+            </group>
+          ))}
         </group>
-      </group>
-      <RBox size={[0.9, 0.46, 0.84]} position={[-0.15, 2.6, 0]} radius={0.06} kind="brushed" color={K.alu} />
-      <RBox size={[0.98, 0.07, 0.92]} position={[-0.15, 2.86, 0]} radius={0.03} kind="brushed" color={K.aluDark} />
-      <group position={[0.15, y + 0.68, 0.7]} rotation={[0.8, 0, 0]}>
-        <RBox size={[1.0, 0.02, 0.5]} radius={0.008} kind="zinc" color="#d9dde1" />
-        <Decal text={label} position={[0, 0.012, 0]} width={0.92} height={0.16} color="#3a4047" weight={700} />
       </group>
     </group>
   );

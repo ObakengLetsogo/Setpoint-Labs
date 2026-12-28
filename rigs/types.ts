@@ -104,7 +104,7 @@ export interface RigDef {
   headline: [string, string];
   tagline: string;
   /** Camera home: where it looks and how far back, relative to the motor starter bench. */
-  view?: { target?: Vec3; scale?: number };
+  view?: { target?: Vec3; scale?: number; /** Camera angle around the machine, in radians. */ theta?: number };
   tags: RigTag[];
   parts: RigPart[];
   annotations: Annotation[];

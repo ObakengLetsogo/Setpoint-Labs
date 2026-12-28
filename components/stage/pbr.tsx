@@ -141,12 +141,15 @@ export function RBox({
   onClick,
   ...place
 }: Placement & Events & Surface & { size: V3; radius?: number }) {
+  // Bevels smaller than a few pixels need no more than one step.
+  const bevel = Math.min(radius, Math.min(...size) / 2.05);
+  const steps = bevel < 0.025 ? 1 : bevel < 0.07 ? 2 : 4;
   return (
     <RoundedBox
       args={size}
-      radius={Math.min(radius, Math.min(...size) / 2.05)}
-      smoothness={4}
-      bevelSegments={4}
+      radius={bevel}
+      smoothness={steps}
+      bevelSegments={steps}
       creaseAngle={0.5}
       onPointerDown={onPointerDown}
       onClick={onClick}
@@ -160,15 +163,18 @@ export function RBox({
 const latheCache = new Map<string, THREE.LatheGeometry>();
 
 /** A cylinder turned on a lathe with filleted rims, so edges catch light like machined parts. */
-function roundedCylinder(r: number, h: number, fillet: number, top = true, bottom = true, segments = 48) {
+function roundedCylinder(r: number, h: number, fillet: number, top = true, bottom = true, wanted = 48) {
+  // Six sided nuts stay six sided; everything else is only as round as its size can show.
+  const segments = wanted <= 8 ? wanted : Math.min(wanted, r < 0.08 ? 14 : r < 0.2 ? 24 : r < 0.5 ? 36 : 64);
+  const arcSteps = fillet < 0.02 ? 1 : fillet < 0.05 ? 3 : 6;
   const key = `${r}|${h}|${fillet}|${top}|${bottom}|${segments}`;
   const hit = latheCache.get(key);
   if (hit) return hit;
   const f = Math.min(fillet, r * 0.5, h * 0.5);
   const pts: THREE.Vector2[] = [new THREE.Vector2(0, -h / 2)];
   const arc = (cx: number, cy: number, a0: number, a1: number) => {
-    for (let i = 0; i <= 6; i++) {
-      const a = a0 + ((a1 - a0) * i) / 6;
+    for (let i = 0; i <= arcSteps; i++) {
+      const a = a0 + ((a1 - a0) * i) / arcSteps;
       pts.push(new THREE.Vector2(cx + Math.cos(a) * f, cy + Math.sin(a) * f));
     }
   };
@@ -207,7 +213,7 @@ export function RCyl({
 export function Dome({ r, squash = 0.5, kind = "plasticGloss", color, emissive, emissiveIntensity, ...place }: Placement & Surface & { r: number; squash?: number }) {
   return (
     <mesh {...place} scale={[1, squash, 1]}>
-      <sphereGeometry args={[r, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2]} />
+      <sphereGeometry args={[r, 36, 14, 0, Math.PI * 2, 0, Math.PI / 2]} />
       <Mat kind={kind} color={color} emissive={emissive} emissiveIntensity={emissiveIntensity} />
     </mesh>
   );
@@ -349,7 +355,7 @@ export function Cable({
     const pts = (JSON.parse(key) as V3[]).map((p) => new THREE.Vector3(...p));
     return new THREE.CatmullRomCurve3(pts, false, "centripetal");
   }, [key]);
-  const geometry = useMemo(() => new THREE.TubeGeometry(curve, 96, radius, 12, false), [curve, radius]);
+  const geometry = useMemo(() => new THREE.TubeGeometry(curve, radius > 0.08 ? 96 : 40, radius, radius > 0.08 ? 14 : 8, false), [curve, radius]);
   const ends = useMemo(
     () => [
       { at: curve.getPoint(0), dir: curve.getTangent(0).negate() },
@@ -359,7 +365,7 @@ export function Cable({
   );
   return (
     <group>
-      <mesh geometry={geometry}>
+      <mesh geometry={geometry} userData={{ live: true }}>
         <Mat kind={kind} color={color} emissive={color} emissiveIntensity={glow} />
       </mesh>
       {ends.map((e, i) => (ferrules[i] ? <Ferrule key={i} at={e.at} dir={e.dir} radius={radius} collar={collar} /> : null))}

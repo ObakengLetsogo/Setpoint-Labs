@@ -26,8 +26,8 @@ function homeDistance(w: number, h: number, framing: Framing = "page") {
   const v = THREE.MathUtils.degToRad(VFOV) / 2;
   const hz = Math.atan(Math.tan(v) * aspect);
   const r = aspect < 1.2 ? 7.6 : 6.6;
-  const widthShare = framing === "full" ? 0.86 : w > 900 ? 0.6 : 0.92;
-  return Math.max(r / Math.tan(hz) / widthShare, (r * 0.78) / Math.tan(v));
+  const widthShare = framing === "full" ? 0.92 : w > 900 ? 0.6 : 0.92;
+  return Math.max(r / Math.tan(hz) / widthShare, (r * (framing === "full" ? 0.74 : 0.78)) / Math.tan(v));
 }
 
 interface Goal {
@@ -42,8 +42,9 @@ const offset = new THREE.Vector3();
 
 function CameraRig({ framing }: { framing: Framing }) {
   const rig = useRig();
-  const homeTarget = useMemo(() => (rig.view?.target ? new THREE.Vector3(...rig.view.target) : HOME_TARGET.clone()), [rig]);
+  const homeTarget = useMemo(() => (rig.view?.target ? new THREE.Vector3(...rig.view.target) : HOME_TARGET.clone()).add(new THREE.Vector3(0, framing === "full" ? -0.35 : 0, 0)), [rig, framing]);
   const scale = rig.view?.scale ?? 1;
+  const homeTheta = rig.view?.theta ?? HOME_THETA;
   const controls = useRef<OrbitControlsImpl>(null);
   const size = useThree((s) => s.size);
   const get = useThree((s) => s.get);
@@ -65,7 +66,7 @@ function CameraRig({ framing }: { framing: Framing }) {
   useEffect(() => {
     const { camera } = get();
     const d = homeDistance(size.width, size.height, framing) * scale;
-    camera.position.copy(homeTarget).add(new THREE.Vector3().setFromSphericalCoords(d, HOME_PHI, HOME_THETA));
+    camera.position.copy(homeTarget).add(new THREE.Vector3().setFromSphericalCoords(d, HOME_PHI, homeTheta));
     controls.current?.target.copy(homeTarget);
     controls.current?.update();
     lastInteract.current = performance.now();
@@ -90,7 +91,7 @@ function CameraRig({ framing }: { framing: Framing }) {
     lastInteract.current = performance.now();
     if (cmd.type === "zoom") goal.current = { ...c, dist: THREE.MathUtils.clamp(c.dist / cmd.factor, home * 0.35, home * 1.8) };
     if (cmd.type === "focus") goal.current = { target: new THREE.Vector3(...cmd.target), theta: c.theta, phi: Math.min(c.phi, 1.0), dist: home * 0.42 };
-    if (cmd.type === "reset") goal.current = { target: homeTarget.clone(), theta: HOME_THETA, phi: HOME_PHI, dist: home };
+    if (cmd.type === "reset") goal.current = { target: homeTarget.clone(), theta: homeTheta, phi: HOME_PHI, dist: home };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version]);
 
@@ -98,7 +99,7 @@ function CameraRig({ framing }: { framing: Framing }) {
   useEffect(() => {
     if (lastRig.current === rig.id || !controls.current) return;
     lastRig.current = rig.id;
-    goal.current = { target: homeTarget.clone(), theta: HOME_THETA, phi: HOME_PHI, dist: homeDistance(size.width, size.height, framing) * scale };
+    goal.current = { target: homeTarget.clone(), theta: homeTheta, phi: HOME_PHI, dist: homeDistance(size.width, size.height, framing) * scale };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rig.id]);
 
@@ -137,7 +138,7 @@ function CameraRig({ framing }: { framing: Framing }) {
     const idle = performance.now() - lastInteract.current > IDLE_MS;
     if (idle && !selected && !settings.reduceMotion) {
       const now = current();
-      const want = HOME_THETA + Math.sin(clock.elapsedTime * 0.22) * 0.2;
+      const want = homeTheta + Math.sin(clock.elapsedTime * 0.22) * 0.2;
       const theta = THREE.MathUtils.damp(now.theta, want, 0.6, dt);
       camera.position.copy(c.target).add(offset.setFromSphericalCoords(now.dist, now.phi, theta));
       c.update();
@@ -216,16 +217,71 @@ function SimDriver() {
   return null;
 }
 
+/** Softboxes in a dim room: metal and gloss need something bright to reflect and something dark beside it. */
 function Studio() {
   return (
     <Environment resolution={256} frames={1}>
-      <color attach="background" args={["#eceeef"]} />
-      <Lightformer form="rect" intensity={1.1} position={[0, 9, 1]} rotation-x={Math.PI / 2} scale={[16, 12, 1]} />
-      <Lightformer form="rect" intensity={0.8} position={[-10, 4, 6]} rotation-y={Math.PI / 2.6} scale={[10, 5, 1]} />
-      <Lightformer form="rect" intensity={0.35} position={[10, 3, -6]} rotation-y={-Math.PI / 2} scale={[10, 4, 1]} />
-      <Lightformer form="rect" intensity={0.12} position={[0, 2, 12]} scale={[14, 3, 1]} />
-      <Lightformer form="ring" intensity={0.3} position={[6, 6, 8]} scale={3} />
+      <color attach="background" args={["#7f898d"]} />
+      <Lightformer form="rect" intensity={2.6} position={[0, 9, -2]} rotation-x={Math.PI / 2} scale={[14, 7, 1]} color="#ffffff" />
+      <Lightformer form="rect" intensity={2.2} position={[-10, 5, 5]} rotation-y={Math.PI / 2.6} scale={[8, 6, 1]} color="#fff6e8" />
+      <Lightformer form="rect" intensity={1.5} position={[10, 4, -5]} rotation-y={-Math.PI / 2} scale={[9, 3, 1]} color="#dfeeff" />
+      <Lightformer form="rect" intensity={0.5} position={[0, 1.5, 12]} rotation-y={Math.PI} scale={[16, 2, 1]} />
+      <Lightformer form="rect" intensity={0.25} position={[0, -6, 0]} rotation-x={-Math.PI / 2} scale={[30, 30, 1]} color="#9aa5a8" />
     </Environment>
+  );
+}
+
+const FLOOR_Y = -0.25;
+
+/** The workshop floor, fading into the page behind it so the room has no edge. */
+function Floor() {
+  const alpha = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 512;
+    const g = c.getContext("2d")!;
+    const fade = g.createRadialGradient(256, 256, 40, 256, 256, 256);
+    fade.addColorStop(0, "#fff");
+    fade.addColorStop(0.45, "#999");
+    fade.addColorStop(1, "#000");
+    g.fillStyle = fade;
+    g.fillRect(0, 0, 512, 512);
+    return new THREE.CanvasTexture(c);
+  }, []);
+  return (
+    <mesh position={[0, FLOOR_Y - 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow raycast={() => null} renderOrder={-1} userData={{ floor: true }}>
+      <circleGeometry args={[34, 64]} />
+      <meshStandardMaterial color="#aab3b5" roughness={0.75} metalness={0} alphaMap={alpha} transparent depthWrite={false} envMapIntensity={0.3} />
+    </mesh>
+  );
+}
+
+/** The key light, with shadows that are redrawn every third frame: nothing here moves fast enough to show it. */
+function KeyLight({ soft }: { soft: boolean }) {
+  const scene = useThree((s) => s.scene);
+  const gl = useThree((s) => s.gl);
+  const rigId = useSim((s) => s.rigId);
+  const frame = useRef(0);
+  useEffect(() => {
+    gl.shadowMap.autoUpdate = false;
+    frame.current = 0;
+  }, [gl, rigId]);
+  useFrame(() => {
+    const n = frame.current++;
+    // Models load and parts swap, so shadows are switched on for whatever is in the scene now.
+    if (n < 90 ? n % 15 === 0 : n % 120 === 0)
+      scene.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh || mesh.userData.floor) return;
+        const m = mesh.material as THREE.Material;
+        mesh.castShadow = !m.transparent;
+        mesh.receiveShadow = true;
+      });
+    if (n % 3 === 0) gl.shadowMap.needsUpdate = true;
+  });
+  return (
+    <directionalLight position={[-7, 12, 6]} intensity={2.3} color="#fff4e2" castShadow={soft} shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.06} shadow-radius={5}>
+      <orthographicCamera attach="shadow-camera" args={[-11, 11, 11, -11, 1, 34]} />
+    </directionalLight>
   );
 }
 
@@ -268,17 +324,20 @@ function ManualDriver() {
 
 export default function Scene({ framing = "page", manual = false }: { framing?: Framing; manual?: boolean }) {
   const fx = fxMode();
+  const narrow = typeof window !== "undefined" && window.innerWidth < 700;
   return (
     <>
     <RigSound />
     <Canvas
+      shadows={narrow || fx === "none" ? false : "soft"}
       frameloop={manual ? "never" : "always"}
       // Full sharpness on wide screens; phones stop at 1.5 to stay smooth.
       dpr={[1, typeof window !== "undefined" && window.innerWidth < 700 ? 1.5 : 2]}
       camera={{ fov: VFOV, near: 0.5, far: 300, position: [16, 14, 20] }}
       gl={{ antialias: false, alpha: true, powerPreference: "high-performance", toneMapping: THREE.NoToneMapping }}
       onCreated={({ gl }) => {
-        gl.toneMappingExposure = 0.72;
+        if (process.env.NODE_ENV === "development") Object.assign(window, { __stats: () => gl.info });
+        gl.toneMappingExposure = 0.62;
       }}
       onPointerMissed={() => useSim.getState().select(null)}
       className="!touch-none"
@@ -288,11 +347,11 @@ export default function Scene({ framing = "page", manual = false }: { framing?: 
       <CameraRig framing={framing} />
       <MarkerTracker />
       <Studio />
-      <ambientLight intensity={0.08} />
-      <directionalLight position={[-6, 11, 7]} intensity={0.85} color="#fffaf2" />
-      <directionalLight position={[8, 4, -6]} intensity={0.18} color="#e8f0ff" />
+      <KeyLight soft={!narrow && fx !== "none"} />
+      <directionalLight position={[9, 5, -8]} intensity={0.7} color="#d6e8ff" />
+      {framing === "full" && !manual && <Floor />}
       <CurrentRig />
-      <ContactShadows position={[0, -0.25, 0]} scale={[17, 13]} blur={2.4} opacity={0.32} far={3} resolution={1024} color="#2a2f36" />
+      <ContactShadows position={[0, FLOOR_Y, 0]} scale={[20, 16]} blur={2} opacity={0.5} far={1.6} resolution={1024} color="#2a2f36" />
       <Effects fx={fx} />
     </Canvas>
     </>

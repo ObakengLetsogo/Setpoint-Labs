@@ -29,6 +29,44 @@ export const FOUNDATIONS: Record<string, LessonContent> = {
   "foundations-2": {
     difficulty: "beginner",
     checkpoint: { steps: [(m, i) => Boolean(m.Motor_Run) && !i.Start_PB], message: "motor kept running after Start was released" },
+    mission: {
+      job: "The extraction fan in the paint shop only runs while someone stands there holding Start. The painters need both hands. Make one tap enough, and make sure Stop still stops it.",
+      start: ["// Paint shop extraction fan", "RUNG 1: XIC(Start_PB) AND XIO(Stop_PB) OTE(Motor_Run)"],
+      objectives: [
+        {
+          title: "See the problem",
+          text: "Switch the PLC to Run. Hold the green Start button, then let go, and watch the rung and the motor.",
+          hints: ["The Run switch is at the top right.", "Press and hold Start under the machine. The rung turns green while power flows through it, and goes dark the moment you let go."],
+          when: [(m, i) => Boolean(m.Motor_Run) && Boolean(i.Start_PB), (m, i) => !m.Motor_Run && !i.Start_PB],
+          done: "Start is a momentary button. When it opens, nothing else is holding the rung on.",
+        },
+        {
+          title: "Make the motor remember",
+          text: "Give power a second way past Start, one that is closed whenever the motor is already running. Then tap Start once and let go.",
+          hints: [
+            "You need a second path around Start, not another contact after it. That is a branch.",
+            "Pick the normally open contact, then drop it on the dashed line under Start_PB.",
+            "Give the new contact the tag Motor_Run. The output now holds its own rung on.",
+          ],
+          when: [(m, i) => Boolean(m.Motor_Run) && Boolean(i.Start_PB), (m, i) => Boolean(m.Motor_Run) && !i.Start_PB],
+          done: "That is a seal-in. The motor's own bit carries power after your finger leaves the button.",
+        },
+        {
+          title: "Prove that Stop still works",
+          text: "With the motor running, tap Stop. It must stop, and stay stopped after you let go.",
+          hints: ["If the motor will not stop, your branch goes around Stop as well. It should go around Start only.", "Stop belongs after the branch, in series, so it can break both paths."],
+          when: [(m, i) => Boolean(m.Motor_Run) && !i.Start_PB, (m, i) => !m.Motor_Run && Boolean(i.Stop_PB), (m, i) => !m.Motor_Run && !i.Stop_PB && !i.Start_PB],
+          done: "Stop broke the seal, so there was nothing left to hold the rung on.",
+        },
+        {
+          title: "Prove that Stop wins",
+          text: "Hold Stop and press Start at the same time. On a real panel this has to be safe: the motor must not run.",
+          hints: ["Use the pin beside Stop to keep it held down, then press Start.", "On a keyboard, hold 2 and press 1."],
+          when: [(m, i) => Boolean(i.Start_PB) && Boolean(i.Stop_PB) && !m.Motor_Run],
+          done: "Stop has priority because it is in series with everything else.",
+        },
+      ],
+    },
     summary:
       "A momentary button can keep a motor running if the logic remembers it. A branch around Start, driven by the output itself, holds the rung true after you let go. This one pattern is in almost every motor panel.",
     facts: [

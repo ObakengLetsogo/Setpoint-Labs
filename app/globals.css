@@ -14,9 +14,14 @@
   --color-wire: #8a8f98;
   --color-run: #1f9d6b;
   --color-canvas: #f2f3f4;
+  /* Power flowing, brighter than the "run" green used for text. */
+  --color-live: #12b886;
+  /* RAL 7035 light grey and RAL 7016 anthracite: the paint on real control panels. */
+  --color-panel: #cbd0cf;
+  --color-anthracite: #293133;
 
   --font-display: var(--font-barlow-condensed), "Arial Narrow", sans-serif;
-  --font-body: var(--font-inter), sans-serif;
+  --font-body: var(--font-barlow), sans-serif;
   --font-mono: var(--font-jetbrains-mono), monospace;
   --font-serif: var(--font-instrument-serif), "Times New Roman", serif;
 
@@ -33,8 +38,11 @@ body {
   font-family: var(--font-body);
 }
 
-* {
-  border-color: var(--color-border);
+/* In the base layer, so a border colour utility can still override it. */
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
 }
 
 @keyframes draw-curve {
@@ -224,4 +232,62 @@ body {
 .record-mode *::after {
   animation: none !important;
   transition: none !important;
+}
+
+/* ------------------------------------------------------------ ladder editor */
+
+.rail { stroke: #293133; stroke-width: 3; fill: none; }
+.rail.is-live { stroke: #0ca678; stroke-width: 4; }
+.rung-wire { stroke: #4a5559; stroke-width: 1.8; }
+.rung-wire.is-live { stroke: #0ca678; stroke-width: 3.2; }
+.rung-glow { stroke: #38d9a9; stroke-width: 10; opacity: 0.2; }
+.rung-flow { stroke: #d3fbea; stroke-width: 1.8; stroke-dasharray: 2 14; animation: flow 0.55s linear infinite; }
+.rung-plate { stroke: #293133; stroke-width: 2.4; fill: none; stroke-linecap: round; }
+.rung-plate.is-live { stroke: #0ca678; stroke-width: 3; }
+.rung-gap { fill: transparent; }
+.rung-gap.is-closed { fill: #e6eaeb; }
+.rung-gap.is-live { fill: #96f2d7; }
+.rung-lit { fill: #96f2d7; }
+.rung-box { fill: #f8fafa; stroke: #4a5559; stroke-width: 1.8; }
+.rung-box.is-live { fill: #e6fcf5; stroke: #0ca678; }
+.rung-meter { fill: #0ca678; }
+.rung-tag { font: 600 13px var(--font-body); fill: #1b2430; }
+.rung-tag.is-on { fill: #087f5b; }
+.rung-tag.is-unset { fill: #c2410c; }
+.rung-boxtext { font: 600 13px var(--font-body); fill: #1b2430; }
+.rung-mark { font: 700 13px var(--font-body); fill: #1b2430; }
+.rung-addr { font: 500 11.5px var(--font-mono); fill: #5d666b; }
+.rung-item { cursor: pointer; outline: none; }
+.rung-hit { fill: transparent; stroke: transparent; stroke-width: 1.6; }
+.rung-item:hover .rung-hit { fill: #1b243008; stroke: #c3c9cb; }
+.rung-item:focus-visible .rung-hit, .rung-hit.is-selected { fill: #1b24300a; stroke: #1b2430; }
+.drop { cursor: pointer; }
+.drop-dot { fill: #fff; stroke: #f26b1d; stroke-width: 2; }
+.drop-plus { stroke: #f26b1d; stroke-width: 2; stroke-linecap: round; }
+.drop-line { fill: none; stroke: #f26b1d; stroke-width: 2; stroke-dasharray: 5 5; opacity: 0.65; }
+.drop:hover .drop-dot, .drop.is-hot .drop-dot { fill: #f26b1d; }
+.drop:hover .drop-plus, .drop.is-hot .drop-plus { stroke: #fff; }
+.drop:hover .drop-line, .drop.is-hot .drop-line { opacity: 1; stroke-dasharray: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rung-flow { animation: none; }
+}
+
+/* ---------------------------------------------------------- operator buttons */
+
+.op-cap {
+  --cap: #7d8a8f;
+  border-radius: 999px;
+  background: radial-gradient(circle at 36% 26%, color-mix(in oklab, var(--cap), white 42%), var(--cap) 46%, color-mix(in oklab, var(--cap), black 30%));
+  box-shadow: 0 0 0 3px #f2f4f4, 0 0 0 5px #98a2a5, 0 7px 10px -1px rgba(20, 28, 32, 0.5), inset 0 -3px 5px rgba(0, 0, 0, 0.18);
+  transition: transform 70ms, box-shadow 70ms;
+}
+.op-cap[data-down="true"] {
+  transform: translateY(2px) scale(0.95);
+  box-shadow: 0 0 0 3px #f2f4f4, 0 0 0 5px #98a2a5, 0 1px 2px rgba(20, 28, 32, 0.5), inset 0 5px 9px rgba(0, 0, 0, 0.35);
+}
+
+/* The room behind the 3D machine. */
+.stage-room {
+  background: radial-gradient(120% 90% at 50% 18%, #eef1f1 0%, #d5dbdc 45%, #a9b2b5 100%);
 }

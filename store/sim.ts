@@ -44,6 +44,14 @@ const MAX_LOG = 300;
 
 // How far each lesson has got through its checkpoint steps this session.
 const checkpointStep: Record<string, number> = {};
+/** How far the current objective has got through its own steps. */
+const objectiveStep: Record<string, number> = {};
+/** The scan each hold button went down on, and the ones waiting to come up. */
+const downAt: Record<string, number> = {};
+const comingUp = new Set<string>();
+/** A tap is seen by at least this many scans, unless the scan has been slowed down on purpose. */
+const TAP_SCANS = 2;
+const NORMAL_SCAN_MS = 200;
 
 
 function compile(source: string): { program: Program | null; error: LadderError | null } {
@@ -150,6 +158,11 @@ interface SimState {
   settings: Settings;
   language: string;
 
+  /** Objectives finished per mission. A lesson with no entry has not been started. */
+  missions: Record<string, number>;
+  /** Loads the mission's starting program and its first objective. */
+  startMission: () => void;
+
   setLesson: (id: string) => void;
   setSource: (text: string) => void;
   setCodeLang: (lang: CodeLang) => void;
@@ -161,6 +174,9 @@ interface SimState {
   tick: () => void;
   /** Press or release the hold button on a part, e.g. press("start", true). */
   press: (part: string, down: boolean) => void;
+  /** Hold buttons kept down without a finger on them, so two can be pressed at once. */
+  pinned: Record<string, boolean>;
+  togglePin: (part: string) => void;
   setPhysical: (patch: PhysicalState) => void;
   /** Run a popover control: toggles flip, actions apply their patch, sliders take a value. */
   act: (control: Control, value?: number | boolean) => void;
@@ -243,6 +259,21 @@ const simStore: StateCreator<SimState> = (set, get) => {
         }
       }
     }
+
+    const mission = bundleCache.get(lessonId)?.mission;
+    const at = get().missions[lessonId];
+    const objective = at === undefined ? undefined : mission?.objectives[at];
+    if (objective) {
+      const step = objectiveStep[lessonId] ?? 0;
+      if (objective.when[step]?.(result.memory, inputs, { ...faults })) {
+        objectiveStep[lessonId] = step + 1;
+        if (step + 1 >= objective.when.length) {
+          objectiveStep[lessonId] = 0;
+          set({ missions: { ...get().missions, [lessonId]: at + 1 } });
+          pushLog(`objective ${at + 1} done · ${objective.title.toLowerCase()}`, "success");
+        }
+      }
+    }
   };
 
   const evaluateIdle = () => {
@@ -311,6 +342,17 @@ const simStore: StateCreator<SimState> = (set, get) => {
     setQuizScore: (lessonId, score) => set({ quizScores: { ...get().quizScores, [lessonId]: Math.max(score, get().quizScores[lessonId] ?? 0) } }),
     settings: DEFAULT_SETTINGS,
     language: "EN",
+    missions: {},
+    startMission: () => {
+      const { lessonId, missions } = get();
+      const mission = bundleCache.get(lessonId)?.mission;
+      if (!mission) return;
+      if (get().running) get().setRunning(false);
+      if (get().codeLang !== "ladder") get().setCodeLang("ladder");
+      objectiveStep[lessonId] = 0;
+      set({ missions: { ...missions, [lessonId]: 0 }, physical: rig().initial, faults: {} });
+      get().setSource(mission.start.join("\n"));
+    },
 
     loadContent: async (id) => {
       if (bundleCache.has(id) || isSandbox(id) || get().contentStatus[id] === "loading") return;
@@ -357,6 +399,7 @@ const simStore: StateCreator<SimState> = (set, get) => {
         memory: {},
         scanCount: 0,
         selected: null,
+        pinned: {},
         ...(rigChanged ? { rigId: nextRig.id, physical: nextRig.initial, faults: {}, exploded: false } : {}),
       });
       evaluateIdle();
@@ -429,6 +472,11 @@ const simStore: StateCreator<SimState> = (set, get) => {
     tick: () => {
       const { running, scanMs } = get();
       if (running) executeScan(scanMs);
+      for (const part of comingUp) {
+        if (running && get().scanCount - downAt[part] < TAP_SCANS) continue;
+        comingUp.delete(part);
+        get().press(part, false);
+      }
       const before = get().physical;
       const memory = get().running ? get().memory : {};
       const physical = rig().step(before, get().faults, memory, scanMs);
@@ -437,9 +485,26 @@ const simStore: StateCreator<SimState> = (set, get) => {
       if (!running) evaluateIdle();
     },
 
+    pinned: {},
+    togglePin: (part) => {
+      const on = !get().pinned[part];
+      set({ pinned: { ...get().pinned, [part]: on } });
+      get().press(part, on);
+      if (!on) set({ pressing: false });
+    },
+
     press: (part, down) => {
+      if (!down && get().pinned[part]) return set({ pressing: false });
       const control = rig().controls.find((c) => c.kind === "hold" && c.part === part);
       if (!control || control.kind !== "hold") return;
+      const { running, scanCount, scanMs } = get();
+      if (down) {
+        downAt[part] = scanCount;
+        comingUp.delete(part);
+      } else if (running && scanMs <= NORMAL_SCAN_MS && get().physical[control.key] && scanCount - (downAt[part] ?? 0) < TAP_SCANS) {
+        comingUp.add(part);
+        return set({ pressing: false });
+      }
       set({ physical: { ...get().physical, [control.key]: down }, pressing: down });
       if (!get().running) evaluateIdle();
     },
@@ -519,6 +584,7 @@ export const useSim = create<SimState>()(
       completed: s.completed,
       ranLessons: s.ranLessons,
       quizScores: s.quizScores,
+      missions: s.missions,
       settings: s.settings,
       language: s.language,
     }),
@@ -531,6 +597,7 @@ export const useSim = create<SimState>()(
         sources: { ...current.sources, ...p.sources },
         stSources: { ...current.stSources, ...p.stSources },
         completed: { ...current.completed, ...p.completed },
+        missions: { ...current.missions, ...p.missions },
         settings: { ...current.settings, ...p.settings },
       };
     },

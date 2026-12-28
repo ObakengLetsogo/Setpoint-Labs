@@ -56,12 +56,36 @@ export interface Checkpoint {
   message: string;
 }
 
+/**
+ * One thing the learner has to make the machine do. Each `when` step must be true on some scan, in
+ * order; steps only read their arguments, because they travel to the browser as source.
+ */
+export interface Objective {
+  title: string;
+  /** What to do and what to look for, in one or two sentences. */
+  text: string;
+  /** From a nudge to nearly the answer. The learner opens them one at a time. */
+  hints: string[];
+  when: ((memory: Mem, inputs: Mem, faults: Record<string, boolean>) => boolean)[];
+  /** Said when it is done: what the learner just proved. */
+  done: string;
+}
+
+/** A lesson as a job to do: a machine with a problem, and a program that needs work. */
+export interface Mission {
+  /** The job card: who is complaining, and about what. */
+  job: string;
+  start: string[];
+  objectives: Objective[];
+}
+
 /** What a lesson author writes. Title, icon, track, number and rig come from data/curriculum.ts. */
 export interface LessonContent {
   difficulty: Difficulty;
   /** Wiring changes the lesson makes on its rig. */
   rigOptions?: import("@/rigs/types").RigOptions;
   checkpoint?: Checkpoint;
+  mission?: Mission;
   summary: string;
   facts: { icon: "press" | "watch" | "bolt" | "shield" | "info"; text: string }[];
   io: IoPoint[];
@@ -90,6 +114,7 @@ export interface Lesson {
   locked?: boolean;
   rigOptions?: import("@/rigs/types").RigOptions;
   checkpoint?: Checkpoint;
+  mission?: Mission;
   summary: string;
   facts: { icon: "press" | "watch" | "bolt" | "shield" | "info"; text: string }[];
   io: IoPoint[];

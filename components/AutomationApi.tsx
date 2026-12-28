@@ -33,6 +33,8 @@ export interface SetpointLabsApi {
     memory: Record<string, boolean | number>;
     motorSpeed: number;
     ready: boolean;
+    /** The ladder text of the open lesson. */
+    source: string;
   };
 }
 
@@ -77,7 +79,7 @@ export function AutomationApi() {
       setReduceMotion: (on) => s().setSetting("reduceMotion", on),
       getState: () => {
         const st = s();
-        return { lessonId: st.lessonId, running: st.running, scanCount: st.scanCount, memory: st.memory, motorSpeed: Number(st.physical.motorSpeed ?? 0), ready: Boolean(document.querySelector("canvas")) };
+        return { lessonId: st.lessonId, running: st.running, scanCount: st.scanCount, memory: st.memory, motorSpeed: Number(st.physical.motorSpeed ?? 0), ready: Boolean(document.querySelector("canvas")), source: st.sources[st.lessonId] ?? "" };
       },
     };
     return () => {

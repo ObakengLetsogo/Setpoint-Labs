@@ -382,6 +382,7 @@ export const motorStarter: RigDef = {
   name: "Motor starter bench",
   headline: ["Start", "stop"],
   tagline: "Wire · Run · Watch · Read the code",
+  view: { target: [0.1, 0.7, 0.2], theta: 0.86 },
   tags: TAGS,
   parts: PARTS,
   annotations: ANNOTATIONS,
