@@ -6,7 +6,7 @@ export function SiteShell({ children, wide = false }: { children: ReactNode; wid
   return (
     <div className="flex min-h-dvh flex-col bg-[#f1f3f3]">
       <SiteHeader />
-      <main className={`mx-auto w-full flex-1 px-4 pb-24 pt-10 sm:px-6 ${wide ? "max-w-[1200px]" : "max-w-[640px]"}`}>{children}</main>
+      <main className={`mx-auto w-full flex-1 px-4 pb-24 pt-10 sm:px-6 ${wide ? "max-w-[1320px]" : "max-w-[640px]"}`}>{children}</main>
       <SiteFooter />
     </div>
   );

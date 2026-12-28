@@ -235,24 +235,12 @@ function Studio() {
 
 const FLOOR_Y = -0.25;
 
-/** The workshop floor, fading into the page behind it so the room has no edge. */
+/** Only the shadow is drawn, so the machine stands on whatever colour the room behind it is painted. */
 function Floor() {
-  const alpha = useMemo(() => {
-    const c = document.createElement("canvas");
-    c.width = c.height = 512;
-    const g = c.getContext("2d")!;
-    const fade = g.createRadialGradient(256, 256, 40, 256, 256, 256);
-    fade.addColorStop(0, "#fff");
-    fade.addColorStop(0.45, "#999");
-    fade.addColorStop(1, "#000");
-    g.fillStyle = fade;
-    g.fillRect(0, 0, 512, 512);
-    return new THREE.CanvasTexture(c);
-  }, []);
   return (
-    <mesh position={[0, FLOOR_Y - 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow raycast={() => null} renderOrder={-1} userData={{ floor: true }}>
-      <circleGeometry args={[34, 64]} />
-      <meshStandardMaterial color="#aab3b5" roughness={0.75} metalness={0} alphaMap={alpha} transparent depthWrite={false} envMapIntensity={0.3} />
+    <mesh position={[0, FLOOR_Y - 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow raycast={() => null} userData={{ floor: true }}>
+      <circleGeometry args={[40, 48]} />
+      <shadowMaterial color="#0d1418" opacity={0.42} transparent depthWrite={false} />
     </mesh>
   );
 }
@@ -337,8 +325,13 @@ export default function Scene({ framing = "page", manual = false }: { framing?: 
       dpr={[1, typeof window !== "undefined" && window.innerWidth < 700 ? 1.5 : 2]}
       camera={{ fov: VFOV, near: 0.5, far: 300, position: [16, 14, 20] }}
       gl={{ antialias: false, alpha: true, powerPreference: "high-performance", toneMapping: THREE.NoToneMapping }}
-      onCreated={({ gl }) => {
-        if (process.env.NODE_ENV === "development") Object.assign(window, { __stats: () => gl.info });
+      onCreated={({ gl, camera, size }) => {
+        if (process.env.NODE_ENV === "development")
+          Object.assign(window, {
+            __stats: () => gl.info,
+            // Moves the machine across the frame, so a film can leave room for words.
+            __shift: (x: number, y: number) => (camera as THREE.PerspectiveCamera).setViewOffset(size.width, size.height, -x, -y, size.width, size.height),
+          });
         gl.toneMappingExposure = 0.62;
       }}
       onPointerMissed={() => useSim.getState().select(null)}
@@ -351,9 +344,9 @@ export default function Scene({ framing = "page", manual = false }: { framing?: 
       <Studio />
       <KeyLight soft={!narrow && fx !== "none"} />
       <directionalLight position={[9, 5, -8]} intensity={0.7} color="#d6e8ff" />
-      {framing === "full" && !manual && fx !== "cutout" && <Floor />}
+      {framing === "full" && <Floor />}
       <CurrentRig />
-      <ContactShadows position={[0, FLOOR_Y, 0]} scale={[20, 16]} blur={2} opacity={0.5} far={1.6} resolution={1024} color="#2a2f36" />
+      <ContactShadows position={[0, FLOOR_Y, 0]} scale={[20, 16]} blur={1.6} opacity={0.42} far={1.2} resolution={1024} color="#2a2f36" />
       <Effects fx={fx} />
     </Canvas>
     </>

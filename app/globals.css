@@ -287,13 +287,9 @@ body {
   box-shadow: 0 0 0 3px #f2f4f4, 0 0 0 5px #98a2a5, 0 1px 2px rgba(20, 28, 32, 0.5), inset 0 5px 9px rgba(0, 0, 0, 0.35);
 }
 
-/* The room behind the 3D machine. */
-.stage-room {
-  background: radial-gradient(120% 90% at 50% 18%, #eef1f1 0%, #d5dbdc 45%, #a9b2b5 100%);
-}
-
-/* Cut-out renders carry a shadow that reaches the edge of the picture; this fades it out. */
-.soft-edge {
-  mask-image: linear-gradient(to right, transparent, #000 7%, #000 90%, transparent), linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent);
-  mask-composite: intersect;
+/* A painted room, lit from above. The colour comes from data/rooms.ts. */
+.room {
+  --room: #79bcd4;
+  color: var(--room-ink, #1b2430);
+  background: radial-gradient(110% 95% at 55% 8%, color-mix(in oklab, var(--room), white 24%) 0%, var(--room) 52%, color-mix(in oklab, var(--room), black 13%) 100%);
 }

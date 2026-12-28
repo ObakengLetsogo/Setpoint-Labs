@@ -412,11 +412,13 @@ function FeedOre() {
   useFrame((_, dt) => {
     const mesh = ref.current;
     if (!mesh) return;
-    phase.current = (phase.current + Number(useSim.getState().physical.feed ?? 0) * Math.min(dt, 0.05) * 0.24) % 1;
+    const feed = Number(useSim.getState().physical.feed ?? 0);
+    phase.current = (phase.current + feed * Math.min(dt, 0.05) * 0.24) % 1;
     lumps.forEach((l, i) => {
       const u = (l.u + phase.current) % 1;
       const fall = Math.max(0, u - 0.84) / 0.16;
-      M.compose(P.set(-0.95 + u * 2.25, 0.1 - fall * fall * 0.9, l.z), Q.setFromEuler(E.set(l.a, l.a + fall * 4, 0)), S.setScalar(l.r));
+      M.compose(P.set(-0.95 + u * 2.25, 0.1 - fall * fall * 0.9, l.z), Q.setFromEuler(E.set(l.a, l.a + fall * 4, 0)), // Nothing hangs in the air once the feeder stops.
+      S.setScalar(fall > 0 && feed < 0.03 ? 0 : l.r));
       mesh.setMatrixAt(i, M);
     });
     mesh.instanceMatrix.needsUpdate = true;

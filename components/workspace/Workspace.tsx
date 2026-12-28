@@ -177,7 +177,7 @@ export function Workspace({ lessonId }: { lessonId: string }) {
           </div>
         </div>
       ) : (
-        <div className="mx-auto w-full max-w-[640px] px-4 pt-16">{lesson && <LessonGate lesson={lesson} status={status} />}
+        <div className="min-h-0 flex-1 overflow-y-auto"><div className="mx-auto w-full max-w-[820px] px-4 py-10">{lesson && <LessonGate lesson={lesson} status={status} />}
           {locked && account && (
             <section className="rounded-xl bg-white px-6 py-10 text-center">
               <h1 className="text-[24px] font-semibold">Free play on the {rig.name.toLowerCase()} comes with a plan</h1>
@@ -188,7 +188,7 @@ export function Workspace({ lessonId }: { lessonId: string }) {
               </div>
             </section>
           )}
-        </div>
+        </div></div>
       )}
       <CourseDrawer open={drawer} onClose={() => setDrawer(false)} current={lessonId} />
     </div>

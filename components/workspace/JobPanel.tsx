@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { bundleOf, useSim } from "@/store/sim";
 import { catalog, type LessonMeta } from "@/data/catalog";
+import { roomOf, roomStyle } from "@/data/rooms";
 import { IconCheck } from "@/components/ui/icons";
 import { Quiz } from "@/components/teach/Quiz";
 import { LessonVideo } from "@/components/teach/LessonVideo";
@@ -27,15 +28,25 @@ function Finished({ lesson, onQuiz }: { lesson: LessonMeta; onQuiz: () => void }
   const next = nextOf(lesson.id);
   const quizDone = useSim((s) => s.quizScores[lesson.id] !== undefined);
   const strong = "flex h-11 items-center justify-center rounded-md bg-accent px-4 text-[15px] font-semibold text-white hover:brightness-95";
-  const quiet = "flex h-11 items-center justify-center rounded-md border border-[#b9c1c3] px-4 text-[15px] font-semibold text-ink hover:border-ink";
+  const quiet = "flex h-11 items-center justify-center rounded-md border-2 border-white/50 px-4 text-[15px] font-semibold text-white hover:border-white";
   return (
-    <div className="mt-6 rounded-lg bg-[#e6fcf5] p-4">
-      <p className="text-[18px] font-semibold text-ink">Job done.</p>
-      <p className="mt-1 text-[14.5px] leading-[1.5] text-[#2b4a40]">{quizDone ? "Your machine works and your quiz is marked. Move on when you are ready." : "Ten quick questions will fix it in your memory."}</p>
+    <div className="mt-6 rounded-lg bg-[#0b7a5b] p-5 text-white">
+      <p className="font-display text-[38px] font-extrabold uppercase leading-[0.9]">Job done.</p>
+      <p className="mt-1 text-[15.5px] leading-[1.5] text-white/90">{quizDone ? "Your machine works and your quiz is marked. Move on when you are ready." : "Ten quick questions will fix it in your memory."}</p>
       <div className="mt-3 grid gap-2">
         {!quizDone && <button type="button" onClick={onQuiz} className={strong}>Take the quiz</button>}
         {next && <Link href={`/learn/${next.id}`} className={quizDone ? strong : quiet}>Next: {next.title}</Link>}
       </div>
+    </div>
+  );
+}
+
+/** The top of the job, painted like the room its machine stands in. */
+function JobCard({ lesson, text }: { lesson: LessonMeta; text: string }) {
+  return (
+    <div className="room -mx-5 -mt-5 mb-6 px-5 pb-6 pt-6" style={roomStyle(roomOf(lesson.rig))}>
+      <h1 className="text-balance font-display text-[40px] font-extrabold uppercase leading-[0.9]">{lesson.title}</h1>
+      <p className="mt-3 text-[16.5px] leading-[1.5]">{text}</p>
     </div>
   );
 }
@@ -48,7 +59,7 @@ function Mission({ lesson, onQuiz }: { lesson: LessonMeta; onQuiz: () => void })
   const all = mission.objectives.length;
   return (
     <div>
-      <p className="text-[16px] leading-[1.55] text-ink">{mission.job}</p>
+      <JobCard lesson={lesson} text={mission.job} />
       <ol className="mt-5 flex flex-col">
         {mission.objectives.map((o, i) => {
           const state = i < at ? "done" : i === at ? "now" : "later";
@@ -97,7 +108,7 @@ function Guided({ lesson, onQuiz }: { lesson: LessonMeta; onQuiz: () => void }) 
   const [ticked, setTicked] = useState<Record<number, boolean>>({});
   return (
     <div>
-      <p className="text-[16px] leading-[1.55] text-ink">{bundle.teach.goal}</p>
+      <JobCard lesson={lesson} text={bundle.teach.goal} />
       <ol className="mt-5 flex flex-col gap-1">
         {bundle.teach.steps.map((s, i) => (
           <li key={i}>

@@ -5,8 +5,8 @@ import { useEffect } from "react";
 import { catalog, metaOf } from "@/data/catalog";
 import { useSim } from "@/store/sim";
 
-export const primary = "inline-flex min-h-13 items-center justify-center rounded-md bg-accent px-6 py-3 text-[17px] font-semibold text-white shadow-[0_10px_24px_-10px_rgba(242,107,29,0.9)] hover:brightness-95";
-const quiet = "inline-flex min-h-13 items-center justify-center rounded-md border border-[#98a2a5] bg-white/60 px-6 py-3 text-[17px] font-semibold text-ink hover:border-ink";
+export const primary = "inline-flex min-h-13 items-center justify-center rounded-md bg-accent px-6 py-3 text-[17px] font-semibold text-white hover:brightness-95";
+const quiet = "inline-flex min-h-13 items-center justify-center rounded-md border-2 border-white/55 px-6 py-3 text-[17px] font-semibold text-white hover:border-white hover:bg-white/10";
 
 /** A first visit starts on the free job; a returning learner goes straight back to where they were. */
 export function HomeStart() {
