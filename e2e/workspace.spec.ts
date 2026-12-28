@@ -90,3 +90,15 @@ test("the lesson speaks when it opens, and keeps your step when you look at anot
   await page.getByRole("tab", { name: "Job" }).click();
   await expect(second).toContainText("Jam the shaft");
 });
+
+test("the machine stays still while nobody touches the view", async ({ page }) => {
+  await page.goto("/learn/foundations-3?fx=none");
+  const tags = page.locator(".stage-room button");
+  await expect(tags.first()).toBeVisible();
+  const spots = () => tags.evaluateAll((all) => all.map((t) => { const r = t.getBoundingClientRect(); return `${Math.round(r.x)},${Math.round(r.y)}`; }).join(" "));
+  // Let the first framing settle.
+  await expect.poll(async () => { const a = await spots(); await page.waitForTimeout(1000); return a === (await spots()); }, { timeout: 20_000 }).toBe(true);
+  const before = await spots();
+  await page.waitForTimeout(9000);
+  expect(await spots()).toBe(before);
+});

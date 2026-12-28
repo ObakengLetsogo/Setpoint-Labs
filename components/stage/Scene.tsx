@@ -18,7 +18,6 @@ const HOME_TARGET = new THREE.Vector3(-0.1, 0.7, 0.2);
 const HOME_THETA = 0.62;
 const HOME_PHI = 0.98;
 const VFOV = 24;
-const IDLE_MS = 5000;
 
 /** "page" leaves room for the side cards on wide screens; "full" fills the canvas, used by /record. */
 export type Framing = "page" | "full";
@@ -51,7 +50,6 @@ function CameraRig({ framing }: { framing: Framing }) {
   const size = useThree((s) => s.size);
   const get = useThree((s) => s.get);
   const goal = useRef<Goal | null>(null);
-  const lastInteract = useRef(0);
   const version = useSim((s) => s.cameraVersion);
   const rotationSteps = useSim((s) => s.rotationSteps);
   const prevSteps = useRef(rotationSteps);
@@ -71,7 +69,6 @@ function CameraRig({ framing }: { framing: Framing }) {
     camera.position.copy(homeTarget).add(new THREE.Vector3().setFromSphericalCoords(d, HOME_PHI, homeTheta));
     controls.current?.target.copy(homeTarget);
     controls.current?.update();
-    lastInteract.current = performance.now();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -90,7 +87,6 @@ function CameraRig({ framing }: { framing: Framing }) {
     if (!cmd || !controls.current) return;
     const c = current();
     const home = homeDistance(size.width, size.height, framing) * scale;
-    lastInteract.current = performance.now();
     if (cmd.type === "zoom") goal.current = { ...c, dist: THREE.MathUtils.clamp(c.dist / cmd.factor, home * 0.35, home * 1.8) };
     if (cmd.type === "focus") goal.current = { target: new THREE.Vector3(...cmd.target), theta: c.theta, phi: Math.min(c.phi, 1.0), dist: home * 0.42 };
     if (cmd.type === "reset") goal.current = { target: homeTarget.clone(), theta: homeTheta, phi: HOME_PHI, dist: home };
@@ -110,7 +106,6 @@ function CameraRig({ framing }: { framing: Framing }) {
     const dir = rotationSteps - prevSteps.current;
     prevSteps.current = rotationSteps;
     const c = current();
-    lastInteract.current = performance.now();
     const base = goal.current ?? c;
     goal.current = { ...base, theta: base.theta + (dir * Math.PI) / 4 };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -120,10 +115,11 @@ function CameraRig({ framing }: { framing: Framing }) {
     if (controls.current) controls.current.enabled = !pressing;
   }, [pressing]);
 
-  useFrame(({ camera, clock }, dt) => {
+  // The view moves only when the learner asks it to: nothing drifts while they are reading.
+  useFrame(({ camera }, dt) => {
     const c = controls.current;
     if (!c) return;
-    const { settings, selected } = useSim.getState();
+    const { settings } = useSim.getState();
     const g = goal.current;
     if (g) {
       const k = settings.reduceMotion ? 1 : 1 - Math.exp(-dt * 5);
@@ -135,15 +131,6 @@ function CameraRig({ framing }: { framing: Framing }) {
       camera.position.copy(c.target).add(offset.setFromSphericalCoords(dist, phi, theta));
       c.update();
       if (c.target.distanceToSquared(g.target) < 1e-5 && Math.abs(g.theta - theta) < 1e-3 && Math.abs(g.dist - dist) < 0.01) goal.current = null;
-      return;
-    }
-    const idle = performance.now() - lastInteract.current > IDLE_MS;
-    if (idle && !selected && !settings.reduceMotion) {
-      const now = current();
-      const want = homeTheta + Math.sin(clock.elapsedTime * 0.22) * 0.2;
-      const theta = THREE.MathUtils.damp(now.theta, want, 0.6, dt);
-      camera.position.copy(c.target).add(offset.setFromSphericalCoords(now.dist, now.phi, theta));
-      c.update();
     }
   });
 
@@ -162,10 +149,6 @@ function CameraRig({ framing }: { framing: Framing }) {
       maxDistance={80}
       onStart={() => {
         goal.current = null;
-        lastInteract.current = performance.now();
-      }}
-      onEnd={() => {
-        lastInteract.current = performance.now();
       }}
     />
   );

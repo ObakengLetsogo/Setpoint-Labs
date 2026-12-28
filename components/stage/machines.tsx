@@ -170,20 +170,9 @@ function Spinner({ speedKey, children, x = 0 }: { speedKey: string; children: Re
  * Frame radius 0.9; feet reach down to y = -1.3.
  */
 export function InductionMotor({ speedKey, plate }: { speedKey: string; plate: string }) {
-  const shake = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
-    const g = shake.current;
-    if (!g) return;
-    const { settings } = useSim.getState();
-    // The shake is strongest while the motor is still pulling up to speed.
-    const s = speedOf(speedKey);
-    const a = settings.reduceMotion ? 0 : s * (1.15 - s) * 0.012 + s * 0.0012;
-    g.position.y = Math.sin(clock.elapsedTime * 71) * a;
-    g.position.z = Math.sin(clock.elapsedTime * 53) * a * 0.6;
-  });
   const bolts = [0.55, 1.95, 3.4, 4.8, 6.0].map((a) => a - 0.3);
   return (
-    <group ref={shake}>
+    <group>
       <Batch>
       <Turned id="frame" color={MOTOR_BLUE} profile={[[-1.1, 0], [-1.1, 0.9], [1.1, 0.9], [1.1, 0]]} />
       <Fins r={0.9} length={2.12} />
