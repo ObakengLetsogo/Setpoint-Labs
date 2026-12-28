@@ -4,15 +4,15 @@ import { EXAM_PRICES, PLANS, levelsOf, planById, priceFor, seatDiscount } from "
 
 describe("plans and prices", () => {
   it("has the agreed individual prices", () => {
-    expect([planById("level-f")!.priceCents, planById("level-p")!.priceCents, planById("level-e")!.priceCents]).toEqual([250000, 350000, 450000]);
-    expect(planById("bundle")!.priceCents).toBe(1390000);
-    expect(planById("learner-month")!.priceCents).toBe(29900);
+    expect([planById("level-f")!.priceCents, planById("level-p")!.priceCents, planById("level-e")!.priceCents]).toEqual([490000, 790000, 1190000]);
+    expect(planById("bundle")!.priceCents).toBe(2490000);
+    expect(planById("learner-month")!.priceCents).toBe(89900);
     expect(EXAM_PRICES).toEqual({ F: 120000, P: 180000, E: 350000 });
   });
 
   it("makes the bundle cheaper than buying every level and exam", () => {
     const parts = ["level-f", "level-p", "level-e"].reduce((a, id) => a + planById(id)!.priceCents, 0) + Object.values(EXAM_PRICES).reduce((a, b) => a + b, 0);
-    expect(parts - planById("bundle")!.priceCents).toBe(310000);
+    expect(parts - planById("bundle")!.priceCents).toBe(630000);
   });
 
   it("applies the company volume discount and the minimum seats", () => {
@@ -38,5 +38,12 @@ describe("plans and prices", () => {
   it("only lists plans that can be bought or quoted", () => {
     expect(PLANS.filter((p) => p.listed).every((p) => p.levels.length > 0)).toBe(true);
     expect(PLANS.find((p) => p.id === "learner-year")!.listed).toBe(false);
+  });
+
+  it("the bundle says what it really saves, and all levels never cost more than one by one", () => {
+    const price = (id: string) => planById(id)!.priceCents;
+    const separately = price("level-f") + price("level-p") + price("level-e") + EXAM_PRICES.F + EXAM_PRICES.P + EXAM_PRICES.E;
+    expect(planById("bundle")!.blurb).toContain(`R${((separately - price("bundle")) / 100).toLocaleString("en-US")} less`);
+    expect(price("corp-all")).toBeLessThan(price("corp-f") + price("corp-p") + price("corp-e"));
   });
 });
