@@ -2,7 +2,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { ENDORSEMENT_CENTS, EXAM_PRICES, FREE_RESIT_AFTER_DAYS, LEVEL_NAMES, LEVELS, PLANS, RESIT_CENTS, VOUCHER_MONTHS, rand, type Level } from "@/config/plans";
 import { CURRICULUM } from "@/data/curriculum";
-import { BLUE, LIGHT, roomStyle } from "@/data/rooms";
 import { BuyButton } from "@/components/site/BuyButton";
 import { EnquiryForm } from "@/components/site/EnquiryForm";
 import { SiteShell } from "@/components/site/SiteShell";
@@ -21,7 +20,7 @@ const FAQ: [string, string][] = [
 ];
 
 const card = "rounded-xl border border-[#d5dadb] bg-white p-6";
-const display = "font-display font-extrabold uppercase leading-[0.88] tracking-[-0.01em]";
+const display = "font-semibold leading-[1.1] tracking-[-0.015em]";
 
 const LEVEL_CARDS: { id: string; level: Level; image: string; size: [number, number]; gets: string[] }[] = [
   { id: "level-f", level: "F", image: "motor-starter", size: [1437, 788], gets: ["Wire and program a motor starter", "Timers, counters and safety circuits", "Read drawings and commission a panel"] },
@@ -41,18 +40,18 @@ export default function PricingPage() {
   const examVouchers = PLANS.filter((p) => p.id.startsWith("corp-exam-"));
   return (
     <SiteShell wide>
-      <div className="grid items-end gap-x-12 gap-y-5 pb-10 pt-4 lg:grid-cols-[7fr_5fr]">
-        <h1 className={`${display} text-[clamp(56px,8vw,112px)]`}>Learn it.<br />Prove it.</h1>
-        <p className="max-w-[46ch] pb-2 text-[19px] leading-[1.55] text-[#3b454a]">Buy a level, work through its machines for 12 months, then sit the exam. <Link href="/learn/foundations-2" className="font-semibold text-ink underline underline-offset-4">Try the first lessons free</Link> before you pay anything.</p>
+      <div className="pb-8 pt-2">
+        <h1 className={`${display} text-[38px] sm:text-[48px]`}>Prices</h1>
+        <p className="mt-3 max-w-[60ch] text-[18px] leading-[1.55] text-[#3b454a]">Buy a level, work through its machines for 12 months, then sit the exam. <Link href="/learn/foundations-2" className="font-semibold text-ink underline underline-offset-4">Try the first lessons free</Link> before you pay anything.</p>
       </div>
 
       <div className="grid gap-3 lg:grid-cols-3">
         {LEVEL_CARDS.map((c) => {
           const p = plan(c.id);
           return (
-            <section key={c.id} className="room flex flex-col overflow-hidden rounded-xl" style={roomStyle(LIGHT)}>
+            <section key={c.id} className="flex flex-col overflow-hidden rounded-xl border border-[#d5dadb] bg-white">
               <div className="p-6 pb-0">
-                <h2 className={`${display} text-[56px]`}>{LEVEL_NAMES[c.level]}</h2>
+                <h2 className={`${display} text-[28px]`}>{LEVEL_NAMES[c.level]}</h2>
                 <p className="mt-3 flex items-baseline gap-2"><span className="text-[34px] font-bold tabular-nums">{rand(p.priceCents)}</span><span className="text-[16px]">for 12 months</span></p>
               </div>
               <Image src={`/machines/${c.image}.webp`} alt="" width={c.size[0]} height={c.size[1]} sizes="(min-width: 1024px) 400px, 100vw" className="my-1 h-auto w-full" />
@@ -69,9 +68,9 @@ export default function PricingPage() {
         })}
       </div>
 
-      <section className="room mt-3 grid overflow-hidden rounded-xl lg:grid-cols-[6fr_6fr]" style={roomStyle(BLUE)}>
+      <section className="mt-3 grid overflow-hidden rounded-xl border border-[#d5dadb] bg-white lg:grid-cols-[6fr_6fr]">
         <div className="p-6 sm:p-10">
-          <h2 className={`${display} text-[clamp(48px,5vw,72px)]`}>All three levels, exams included</h2>
+          <h2 className={`${display} text-[32px]`}>All three levels, exams included</h2>
           <p className="mt-5 flex flex-wrap items-baseline gap-x-3"><span className="text-[46px] font-bold leading-none tabular-nums">{rand(bundle.priceCents)}</span><span className="text-[17px]">for 12 months</span></p>
           <p className="mt-4 max-w-[44ch] text-[18px] leading-[1.5]">{bundle.blurb} Pay in up to six instalments by arrangement.</p>
           <div className="max-w-[320px] [&_button]:!h-13 [&_button]:!rounded-md [&_button]:!text-[17px]"><BuyButton planId={bundle.id} perSeat={false} minSeats={1} priceCents={bundle.priceCents} organisation={false} label="Get everything" /></div>
@@ -88,7 +87,7 @@ export default function PricingPage() {
       </section>
 
       <section className="mt-16">
-        <h2 className={`${display} text-[48px]`}>Exams</h2>
+        <h2 className={`${display} text-[30px]`}>Exams</h2>
         <dl className="mt-5 grid gap-x-10 border-t-2 border-ink text-[18px] sm:grid-cols-2">
           {[...LEVELS.map((l) => [`${LEVEL_NAMES[l]} exam`, rand(EXAM_PRICES[l])]), ["Resit, after one free resit", rand(RESIT_CENTS)], ["Brand endorsement", rand(ENDORSEMENT_CENTS)]].map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 border-b border-[#c9cfd0] py-3.5"><dt>{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>
@@ -97,7 +96,7 @@ export default function PricingPage() {
       </section>
 
       <section id="companies" className="mt-16 scroll-mt-6">
-        <h2 className={`${display} text-[48px]`}>Companies</h2>
+        <h2 className={`${display} text-[30px]`}>Companies</h2>
         <p className="mt-4 max-w-[64ch] text-[18px] leading-[1.55] text-[#3b454a]">Per learner, from five learners. 10% off from 20 and 15% off from 50. You get a manager dashboard, monthly reports and records for your WSP and ATR, and can move a seat to someone else. Pay online, or by invoice and EFT.</p>
         <div className="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {corporate.map((p) => (
@@ -125,7 +124,7 @@ export default function PricingPage() {
 
       <section id="institutions" className="mt-16 grid scroll-mt-6 gap-6 rounded-2xl border border-[#e4e6e9] bg-white p-6 md:grid-cols-[1fr_1.3fr]">
         <div>
-          <h2 className={`${display} text-[48px]`}>Colleges</h2>
+          <h2 className={`${display} text-[30px]`}>Colleges</h2>
           <ul className="mt-4 flex flex-col gap-3 text-[16px] leading-[1.5] text-[#3b454a]">
             {college.map((p) => (
               <li key={p.id}><span className="font-semibold text-ink">{p.name}: </span>about {rand(p.priceCents)} per learner, from {p.minSeats} learners. {p.blurb}</li>
@@ -137,7 +136,7 @@ export default function PricingPage() {
       </section>
 
       <section className="mt-16 max-w-[860px]">
-        <h2 className={`${display} text-[48px]`}>Questions</h2>
+        <h2 className={`${display} text-[30px]`}>Questions</h2>
         <div className="mt-4 divide-y divide-[#eef0f2] rounded-2xl border border-[#e4e6e9] bg-white">
           {FAQ.map(([q, a]) => (
             <details key={q} className="group px-5 py-4">

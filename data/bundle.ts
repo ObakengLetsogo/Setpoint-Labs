@@ -5,7 +5,7 @@ import type { Memory } from "@/engine/scan";
 import type { RigOptions } from "@/rigs/types";
 import type { QuizQuestion } from "./quizzes/types";
 import type { LessonTeach } from "./teach";
-import type { Difficulty, Mission, Objective } from "./types";
+import type { Difficulty, Mission, Objective, Remark } from "./types";
 import type { LessonVideo } from "./videos";
 
 export type CheckpointStep = (memory: Memory, inputs: Memory, faults: Record<string, boolean>) => boolean;
@@ -27,16 +27,17 @@ export interface LessonBundle {
   video?: LessonVideo;
 }
 
-type WireMission = Omit<Mission, "objectives"> & { objectives: (Omit<Objective, "when"> & { when: string[] })[] };
+type WireMission = Omit<Mission, "objectives" | "remarks"> & { objectives: (Omit<Objective, "when"> & { when: string[] })[]; remarks: (Omit<Remark, "when"> & { when?: string })[] };
 export type WireBundle = Omit<LessonBundle, "checkpoint" | "mission"> & { checkpoint?: { steps: string[]; message: string }; mission?: WireMission };
 
-const toStep = (src: string) => new Function(`"use strict"; return (${src});`)() as CheckpointStep;
+const toFunction = (src: string): unknown => new Function(`"use strict"; return (${src});`)();
+const toStep = (src: string) => toFunction(src) as CheckpointStep;
 
 /** Turns checkpoint step source back into functions. */
 export function revive(w: WireBundle): LessonBundle {
   return {
     ...w,
     checkpoint: w.checkpoint ? { steps: w.checkpoint.steps.map(toStep), message: w.checkpoint.message } : undefined,
-    mission: w.mission ? { ...w.mission, objectives: w.mission.objectives.map((o) => ({ ...o, when: o.when.map(toStep) })) } : undefined,
+    mission: w.mission ? { ...w.mission, objectives: w.mission.objectives.map((o) => ({ ...o, when: o.when.map(toStep) })), remarks: w.mission.remarks.map((r) => ({ ...r, when: r.when === undefined ? undefined : (toFunction(r.when) as Remark["when"]) })) } : undefined,
   };
 }

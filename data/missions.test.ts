@@ -4,7 +4,9 @@ import { parseProgram } from "@/engine/ladder";
 import { scan, type Memory } from "@/engine/scan";
 import { lessons } from "@/data/lessons";
 import { rigFor } from "@/rigs";
-import type { Mission } from "./types";
+import { chooseRemark, eventsBetween } from "@/lib/coach";
+import { remarksFor } from "./remarks";
+import type { Mission, Remark } from "./types";
 
 type Act = Record<string, boolean>;
 
@@ -63,5 +65,42 @@ describe("missions", () => {
 
     // The model answer in the lesson passes too.
     expect(play(l.mission!, l.rig, l.code.join("\n"), all, 1)).toBe(4);
+  });
+
+  it("the teacher says the right thing for what the learner did", () => {
+    const l = lessons.find((x) => x.id === "foundations-2")!;
+    const rig = rigFor(l.rig);
+    /** What is said for each change, two scans after it, as the lesson screen does. */
+    const listen = (source: string, acts: Act[], running = true) => {
+      const program = parseProgram(source);
+      const seen = new Set<Remark>();
+      const said: string[] = [];
+      let memory: Memory = {};
+      let p = { ...rig.initial };
+      for (const act of acts) {
+        const before = p;
+        p = { ...p, ...act };
+        const events = eventsBetween(rig, { physical: before, faults: {}, running }, { physical: p, faults: {}, running });
+        const inputs = rig.readInputs(p, {}, {});
+        for (let k = 0; running && k < 2; k++) memory = scan(program, { ...memory, ...inputs }, 100).memory;
+        for (const e of events) {
+          const r = chooseRemark(remarksFor(l.rig, l.mission!.remarks), e, seen, memory, inputs, running);
+          if (r) seen.add(r);
+          said.push(r ? r.say.slice(0, 34) : "");
+        }
+      }
+      return said;
+    };
+    const start = l.mission!.start.join("\n");
+    const fixed = insertBranch(start, 0, [0], { op: "XIC", tag: "Motor_Run" });
+    const wide = insertBranch(start, 0, [], { op: "XIC", tag: "Motor_Run" });
+
+    expect(listen(start, hold("startPressed"), false)[0]).toBe("The PLC is on Stop, so it ignores ");
+    // The second time, the same press is not explained again.
+    expect(listen(start, [...hold("startPressed"), ...hold("startPressed")])).toEqual(["Start closes. Power passes Stop an", "Start opens. Nothing else is holdi", "", ""]);
+    expect(listen(fixed, [...hold("startPressed"), ...hold("stopPressed")])).toEqual(["Start closes. Power passes Stop an", "Start is open again, but the motor", "Stop opens the rung. The coil lose", "Stop is closed again, but the moto"]);
+    expect(listen(wide, [...hold("startPressed"), { stopPressed: true }])[2]).toBe("Stop is pressed, but the motor is ");
+    expect(listen(fixed, [{ stopPressed: true }, { startPressed: true }])[1]).toBe("Stop is held, so its contact is op");
+    expect(listen(fixed, [{ estopPressed: true }, { startPressed: true }])).toEqual(["The emergency stop cuts the wire t", "The emergency stop is still presse"]);
   });
 });

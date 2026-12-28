@@ -5,8 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { bundleOf, useSim } from "@/store/sim";
 import { catalog, type LessonMeta } from "@/data/catalog";
 import { IconCheck } from "@/components/ui/icons";
-import { JOB_DONE } from "@/data/voice";
-import { hush, say, useSpeaking } from "@/lib/client/narrator";
+import { JOB_DONE, LESSON_DONE } from "@/data/voice";
+import { hush, say, setMuted, useLine } from "@/lib/client/narrator";
 import { Quiz } from "@/components/teach/Quiz";
 import { LessonVideo } from "@/components/teach/LessonVideo";
 import { WiringTable, WiringView } from "@/components/teach/WiringView";
@@ -32,7 +32,7 @@ function Finished({ lesson, onQuiz }: { lesson: LessonMeta; onQuiz: () => void }
   const quiet = "flex h-11 items-center justify-center rounded-md border-2 border-white/50 px-4 text-[15px] font-semibold text-white hover:border-white";
   return (
     <div className="mt-6 rounded-lg bg-[#0b7a5b] p-5 text-white">
-      <p className="font-display text-[38px] font-extrabold uppercase leading-[0.9]">Job done.</p>
+      <p className="text-[20px] font-semibold">Job done.</p>
       <p className="mt-1 text-[15.5px] leading-[1.5] text-white/90">{quizDone ? "Your machine works and your quiz is marked. Move on when you are ready." : "Ten quick questions will fix it in your memory."}</p>
       <div className="mt-3 grid gap-2">
         {!quizDone && <button type="button" onClick={onQuiz} className={strong}>Take the quiz</button>}
@@ -46,36 +46,20 @@ function Finished({ lesson, onQuiz }: { lesson: LessonMeta; onQuiz: () => void }
 function JobCard({ lesson, text }: { lesson: LessonMeta; text: string }) {
   return (
     <div className="mb-6 border-b border-[#d9dedf] pb-6">
-      <h1 className="text-balance font-display text-[40px] font-extrabold uppercase leading-[0.9]">{lesson.title}</h1>
-      <p className="mt-3 text-[16.5px] leading-[1.5]">{text}</p>
+      <h1 className="text-balance text-[25px] font-semibold leading-[1.15] tracking-[-0.01em]">{lesson.title}</h1>
+      <p className="mt-2 text-[16px] leading-[1.5] text-[#3b454a]">{text}</p>
     </div>
   );
 }
 
-/** Plays the current step again, and turns the voice off for good. */
-function VoiceControls({ onListen }: { onListen: () => void }) {
-  const on = useSim((s) => s.settings.voice);
-  const speaking = useSpeaking();
-  const setSetting = useSim((s) => s.setSetting);
-  const button = "inline-flex h-10 items-center gap-2 rounded-md px-3.5 text-[15px] font-semibold";
+/** Hears the current step again. */
+function Listen({ onListen }: { onListen: () => void }) {
+  const speaking = useLine()?.kind === "step";
   return (
-    <div className="mb-6 flex items-center gap-2">
-      <button type="button" onClick={speaking ? hush : onListen} className={`${button} bg-ink text-white`}>
-        <svg viewBox="0 0 16 16" width={14} height={14} fill="currentColor" aria-hidden="true">{speaking ? <path d="M3 2h4v12H3zM9 2h4v12H9z" /> : <path d="M3 1.5v13l11-6.5z" />}</svg>
-        {speaking ? "Pause" : "Listen"}
-      </button>
-      <button
-        type="button"
-        aria-pressed={!on}
-        onClick={() => {
-          setSetting("voice", !on);
-          if (on) hush();
-        }}
-        className={`${button} text-[#5d666b] hover:bg-[#eceff0] hover:text-ink`}
-      >
-        {on ? "Mute" : "Unmute"}
-      </button>
-    </div>
+    <button type="button" onClick={speaking ? hush : onListen} className="mb-6 inline-flex h-10 items-center gap-2 rounded-md bg-ink px-3.5 text-[15px] font-semibold text-white">
+      <svg viewBox="0 0 16 16" width={14} height={14} fill="currentColor" aria-hidden="true">{speaking ? <path d="M3 2h4v12H3zM9 2h4v12H9z" /> : <path d="M3 1.5v13l11-6.5z" />}</svg>
+      {speaking ? "Pause" : "Listen"}
+    </button>
   );
 }
 
@@ -86,6 +70,7 @@ function Mission({ lesson, onQuiz }: { lesson: LessonMeta; onQuiz: () => void })
   const { startMission, setSource } = useSim.getState();
   const all = mission.objectives.length;
   const voice = useSim((s) => s.settings.voice);
+  const setSetting = useSim((s) => s.setSetting);
   const speak = (...lines: string[]) => voice && say(...lines);
   const now = mission.objectives[at];
 
@@ -111,7 +96,7 @@ function Mission({ lesson, onQuiz }: { lesson: LessonMeta; onQuiz: () => void })
   return (
     <div>
       <JobCard lesson={lesson} text={mission.job} />
-      <VoiceControls onListen={() => say(...(at === 0 ? [mission.job] : []), now?.text ?? JOB_DONE)} />
+      <Listen onListen={() => { setSetting("voice", true); setMuted(false); say(...(at === 0 ? [mission.job] : []), now?.text ?? JOB_DONE); }} />
       <ol className="mt-5 flex flex-col">
         {mission.objectives.map((o, i) => {
           const state = i < at ? "done" : i === at ? "now" : "later";
@@ -154,20 +139,46 @@ function Mission({ lesson, onQuiz }: { lesson: LessonMeta; onQuiz: () => void })
   );
 }
 
+/** A lesson as steps to follow, one at a time. The learner says when each is done; the machine marks the end. */
 function Guided({ lesson, onQuiz }: { lesson: LessonMeta; onQuiz: () => void }) {
-  const bundle = bundleOf(lesson.id)!;
+  const { goal, steps } = bundleOf(lesson.id)!.teach;
   const done = useSim((s) => Boolean(s.completed[lesson.id]));
-  const [ticked, setTicked] = useState<Record<number, boolean>>({});
+  const setSetting = useSim((s) => s.setSetting);
+  const [at, setAt] = useState(0);
+  const wasDone = useRef(done);
+
+  useEffect(() => {
+    if (useSim.getState().settings.voice) say(goal, steps[0]);
+    return hush;
+  }, [goal, steps]);
+  useEffect(() => {
+    if (done && !wasDone.current && useSim.getState().settings.voice) say(LESSON_DONE);
+    wasDone.current = done;
+  }, [done]);
+
+  const go = (i: number) => {
+    setAt(i);
+    if (i >= steps.length) hush();
+    else if (useSim.getState().settings.voice) say(steps[i]);
+  };
   return (
     <div>
-      <JobCard lesson={lesson} text={bundle.teach.goal} />
-      <ol className="mt-5 flex flex-col gap-1">
-        {bundle.teach.steps.map((s, i) => (
-          <li key={i}>
-            <button type="button" aria-pressed={Boolean(ticked[i])} onClick={() => setTicked({ ...ticked, [i]: !ticked[i] })} className="flex w-full gap-3 rounded-md px-1 py-2 text-left hover:bg-[#f1f4f4]">
-              <Tick state={ticked[i] ? "done" : "later"} n={i + 1} />
-              <span className="min-w-0 pt-0.5 text-[14.5px] leading-[1.5] text-ink">{withChips(s)}</span>
-            </button>
+      <JobCard lesson={lesson} text={goal} />
+      {at < steps.length && <Listen onListen={() => { setSetting("voice", true); setMuted(false); say(...(at === 0 ? [goal] : []), steps[at]); }} />}
+      <ol className="flex flex-col gap-1">
+        {steps.map((s, i) => (
+          <li key={i} aria-current={i === at ? "step" : undefined} className="flex gap-3 py-2">
+            <Tick state={i < at ? "done" : i === at ? "now" : "later"} n={i + 1} />
+            <div className="min-w-0 flex-1 pt-0.5">
+              {i === at ? (
+                <>
+                  <p className="text-[16px] leading-[1.5] text-ink">{withChips(s)}</p>
+                  <button type="button" onClick={() => go(i + 1)} className="mt-3 h-10 rounded-md bg-accent px-4 text-[15px] font-semibold text-white hover:brightness-95">{i === steps.length - 1 ? "Done" : "Done, next step"}</button>
+                </>
+              ) : (
+                <button type="button" onClick={() => go(i)} className="block w-full text-left text-[14.5px] leading-[1.5] text-[#5d666b] hover:text-ink">{withChips(s)}</button>
+              )}
+            </div>
           </li>
         ))}
       </ol>
@@ -206,7 +217,7 @@ export function JobPanel({ lesson, tab, setTab }: { lesson: LessonMeta; tab: Job
         )}
         {tab === "wiring" && (
           <div className="flex flex-col gap-5">
-            <WiringView key={lesson.id} wires={teach.wires} />
+            <WiringView key={lesson.id} wires={teach.wires} live />
             <WiringTable wires={teach.wires} />
           </div>
         )}

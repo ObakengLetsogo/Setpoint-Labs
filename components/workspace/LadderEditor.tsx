@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { addRung, insertBranch, insertOutput, insertSeries, removeAt, removeRung, UNSET, unsetCount } from "@/engine/edit";
 import type { LogicNode, Program } from "@/engine/ladder";
+import { useLine } from "@/lib/client/narrator";
 import { useInputs, useRig, useSim } from "@/store/sim";
 import { IconPlus, IconTrash } from "@/components/ui/icons";
 import { defOf, INSTRUCTIONS, type Instr } from "./instructions";
@@ -10,6 +11,7 @@ import { Inspector } from "./Inspector";
 import { dropsFor, RungCanvas, rungWidth, type Drop, type Selection } from "./RungCanvas";
 
 const REACH = 70;
+const NONE: string[] = [];
 
 function firstUnset(p: Program | null): Selection | null {
   for (const [r, rung] of (p?.rungs ?? []).entries()) {
@@ -51,6 +53,7 @@ export function LadderEditor() {
   const memory = useSim((s) => s.memory);
   const inputs = useInputs();
   const rig = useRig();
+  const told = useLine()?.show ?? NONE;
   const values = useMemo(() => ({ ...memory, ...inputs }), [memory, inputs]);
 
   const scroller = useRef<HTMLDivElement>(null);
@@ -298,6 +301,7 @@ export function LadderEditor() {
                   selection={selection}
                   drops={drops[i] ?? []}
                   aim={aim}
+                  told={told}
                   addressOf={addressOf}
                   onSelect={(s, el) => {
                     if (armed) return;

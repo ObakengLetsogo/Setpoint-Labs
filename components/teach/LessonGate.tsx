@@ -6,7 +6,6 @@ import type { LessonMeta } from "@/data/catalog";
 import type { ContentStatus } from "@/store/sim";
 import { useSim } from "@/store/sim";
 import type { RigId } from "@/data/curriculum";
-import { BLUE, roomStyle } from "@/data/rooms";
 import { LEVEL_NAMES } from "@/config/plans";
 import { levelOfLesson } from "@/data/access";
 
@@ -34,9 +33,9 @@ export function LessonGate({ lesson, status }: { lesson: LessonMeta; status: Con
   const picture = PICTURES[lesson.rig];
   const strong = "rounded-md bg-accent px-5 py-3 text-[17px] font-semibold text-white hover:brightness-95";
   return (
-    <section id="lesson" className="room overflow-hidden rounded-xl" style={roomStyle(BLUE)}>
+    <section id="lesson" className="overflow-hidden rounded-xl bg-white">
       <div className="px-6 pt-8 sm:px-9">
-        <h2 className="text-balance font-display text-[clamp(44px,7vw,72px)] font-extrabold uppercase leading-[0.88]">{lesson.title}</h2>
+        <h2 className="text-balance text-[32px] font-semibold leading-[1.1] tracking-[-0.015em]">{lesson.title}</h2>
         <p className="mt-4 max-w-[46ch] text-[18px] leading-[1.5]">
           {status === "signin" && `Sign in to open this lesson. It is part of ${levelName}. The first Foundation lessons are free, with no account.`}
           {status === "upgrade" && `This lesson is part of ${levelName}. Buy that level, all three, or go monthly to open it.`}
@@ -46,7 +45,7 @@ export function LessonGate({ lesson, status }: { lesson: LessonMeta; status: Con
           {status === "signin" && (
             <>
               <Link href={`/login?next=${next}`} className={strong}>Sign in</Link>
-              <Link href={`/signup?next=${next}`} className="rounded-md border-2 border-current px-5 py-3 text-[17px] font-semibold">Create an account</Link>
+              <Link href={`/signup?next=${next}`} className="rounded-md border border-[#98a2a5] px-5 py-3 text-[17px] font-semibold">Create an account</Link>
             </>
           )}
           {status === "upgrade" && <Link href="/pricing" className={strong}>See prices</Link>}

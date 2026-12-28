@@ -18,7 +18,7 @@ export function wireBundle(id: string): WireBundle | null {
     stOnly: l.stOnly,
     rigOptions: l.rigOptions,
     checkpoint: l.checkpoint ? { steps: l.checkpoint.steps.map((f) => f.toString()), message: l.checkpoint.message } : undefined,
-    mission: l.mission ? { ...l.mission, objectives: l.mission.objectives.map((o) => ({ ...o, when: o.when.map((f) => f.toString()) })) } : undefined,
+    mission: l.mission ? { ...l.mission, objectives: l.mission.objectives.map((o) => ({ ...o, when: o.when.map((f) => f.toString()) })), remarks: l.mission.remarks.map((r) => ({ ...r, when: r.when?.toString() })) } : undefined,
     teach,
     quiz: quizFor(id),
   };

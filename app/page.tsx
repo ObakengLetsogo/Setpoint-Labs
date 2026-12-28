@@ -1,24 +1,12 @@
-import Image from "next/image";
 import Link from "next/link";
-import { primary } from "@/components/site/HomeStart";
-import { PlantHero } from "@/components/site/PlantHero";
+import { HomeBench } from "@/components/site/HomeBench";
+import { HomeStart } from "@/components/site/HomeStart";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteHeader";
 import { LEVEL_NAMES, type Level } from "@/config/plans";
 import { isFreeLesson } from "@/data/access";
 import { CURRICULUM } from "@/data/curriculum";
-import { LIGHT, roomStyle } from "@/data/rooms";
 
-const wrap = "mx-auto max-w-[1320px] px-4 sm:px-6";
-const heading = "text-balance font-display text-[clamp(44px,6vw,84px)] font-extrabold uppercase leading-[0.88] tracking-[-0.01em]";
-
-/** The grid gives the bigger rooms to the machines with more to show. */
-const MACHINES: { file: string; size: [number, number]; name: string; text: string; span: string }[] = [
-  { file: "bottling", size: [1440, 799], name: "Bottling line", text: "Fill, cap and count without missing a bottle.", span: "lg:col-span-7" },
-  { file: "safety", size: [1377, 725], name: "Guarded cell", text: "Wire a light curtain that really stops the arm.", span: "lg:col-span-5" },
-  { file: "pid", size: [1391, 854], name: "Level loop", text: "Tune it until the tank holds still.", span: "lg:col-span-4" },
-  { file: "pickplace", size: [1440, 701], name: "Pick and place", text: "Sequence cylinders that jam if you get it wrong.", span: "lg:col-span-4" },
-  { file: "mixer", size: [1345, 822], name: "Batch mixer", text: "Run a recipe from first valve to empty tank.", span: "lg:col-span-4" },
-];
+const wrap = "mx-auto max-w-[1200px] px-4 sm:px-6";
 
 const PATH: { level: Level; able: string }[] = [
   { level: "F", able: "Read a drawing, wire a starter, write ladder logic and commission a simple machine." },
@@ -28,76 +16,49 @@ const PATH: { level: Level; able: string }[] = [
 
 export default function Home() {
   return (
-    <div className="overflow-x-clip bg-white text-ink">
+    <div className="bg-[#f4f6f6] text-ink">
       <SiteHeader />
       <main>
-        <PlantHero />
-
-        <section className="room relative" style={roomStyle(LIGHT)}>
-          <div className={`${wrap} pb-0 pt-16 sm:pt-24`}>
-            <div className="grid items-end gap-x-12 gap-y-6 lg:grid-cols-[7fr_5fr]">
-              <h2 className={heading}>Every lesson is a machine that needs you</h2>
-              <p className="max-w-[52ch] text-[19px] leading-[1.55]">
-                The fan stops when it should not. The belt will not start. Drag in a contact, choose its tag, and see power flow the moment you get it right. The machine marks your work, so any answer that works is right.
-              </p>
+        <div className={`${wrap} pb-16 pt-10 sm:pt-14`}>
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+            <div>
+              <h1 className="max-w-[20ch] text-balance text-[38px] font-semibold leading-[1.08] tracking-[-0.02em] sm:text-[52px]">Learn PLCs on real working machines</h1>
+              <p className="mt-4 max-w-[54ch] text-[18.5px] leading-[1.55] text-[#3b454a]">Press the buttons, change the code, and a teacher explains what happens. Try it here, free, with nothing to install.</p>
             </div>
-            <Link href="/learn/foundations-2" className="mt-12 block overflow-hidden rounded-t-xl shadow-[0_-10px_80px_-20px_rgba(27,36,48,0.5)] transition-transform duration-300 hover:-translate-y-1.5">
-              <Image src="/film/workspace.webp" alt="A lesson in progress: the job on the left, the running fan above, and the learner's ladder program with power flowing below" width={1944} height={1161} sizes="(min-width: 1320px) 1270px, 100vw" className="h-auto w-full" />
-            </Link>
+            <HomeStart />
           </div>
-        </section>
+          <HomeBench />
+        </div>
 
-        <section className="bg-white py-16 sm:py-28">
+        <section id="course" className="scroll-mt-4 bg-white py-16 sm:py-20">
           <div className={wrap}>
-            <h2 className={`${heading} max-w-[14ch]`}>The machines you meet at work</h2>
-            <p className="mt-5 max-w-[52ch] text-[19px] leading-[1.55] text-[#3b454a]">Put a fault on any of them, then go looking for it. That is most of the job.</p>
-            <ul className="mt-11 grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
-              {MACHINES.map((m) => (
-                <li key={m.file} style={roomStyle(LIGHT)} className={`room group relative flex min-h-[380px] flex-col justify-between overflow-hidden rounded-xl sm:min-h-[430px] ${m.span}`}>
-                  <div className="p-6 pb-0">
-                    <h3 className="font-display text-[38px] font-bold uppercase leading-[0.95]">{m.name}</h3>
-                    <p className="mt-1.5 max-w-[30ch] text-[17px] leading-[1.4]">{m.text}</p>
-                  </div>
-                  <Image src={`/machines/${m.file}.webp`} alt="" width={m.size[0]} height={m.size[1]} sizes="(min-width: 1024px) 700px, (min-width: 640px) 60vw, 110vw" className="-mb-3 ml-[4%] h-auto w-[104%] max-w-none transition-transform duration-500 group-hover:scale-[1.035]" />
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section id="course" className="scroll-mt-2">
-          <div className={`${wrap} pb-10`}>
-            <h2 className={`${heading} max-w-[16ch]`}>From first contact to whole plant</h2>
-            <p className="mt-5 max-w-[56ch] text-[19px] leading-[1.55] text-[#3b454a]">Three levels. Each ends in an exam with practical work marked by the machine, and a certificate any employer can check online.</p>
-          </div>
-          {PATH.map(({ level, able }) => {
-            const tracks = CURRICULUM.filter((t) => t.level === level);
-            const total = tracks.flatMap((t) => t.chapters.flatMap((c) => c.lessons)).length;
-            return (
-              <section key={level} className={wrap}>
-                <div className="grid gap-x-12 gap-y-8 border-t-2 border-ink py-10 sm:py-14 lg:grid-cols-[5fr_7fr]">
+            <h2 className="text-[32px] font-semibold tracking-[-0.015em]">The course</h2>
+            <p className="mt-2 max-w-[62ch] text-[17.5px] leading-[1.55] text-[#3b454a]">Three levels. Each ends in an exam with practical work marked by the machine, and a certificate employers can check online.</p>
+            {PATH.map(({ level, able }) => {
+              const tracks = CURRICULUM.filter((t) => t.level === level);
+              return (
+                <section key={level} className="mt-10 grid gap-x-12 gap-y-3 border-t border-[#aeb7ba] pt-6 lg:grid-cols-[300px_minmax(0,1fr)]">
                   <div>
-                    <h3 className="font-display text-[clamp(56px,7vw,100px)] font-extrabold uppercase leading-[0.82] tracking-[-0.015em]">{LEVEL_NAMES[level]}</h3>
-                    <p className="mt-5 max-w-[36ch] text-[19px] leading-[1.5]">{able}</p>
-                    <p className="mt-4 text-[17px] font-semibold">{total} lessons</p>
+                    <h3 className="text-[24px] font-semibold">{LEVEL_NAMES[level]}</h3>
+                    <p className="mt-1.5 text-[16.5px] leading-[1.5] text-[#3b454a]">{able}</p>
                   </div>
-                  <div className="lg:-mt-4">
+                  <div className="lg:-mt-3">
                     {tracks.map((t) => (
-                      <details key={t.id} className="group border-b border-[#c9cfd0]">
-                        <summary className="flex cursor-pointer list-none items-baseline justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-                          <span className="text-[21px] font-semibold group-hover:underline">{t.name}{t.industry ? " (optional)" : ""}</span>
-                          <span className="shrink-0 text-[16px] font-medium">{t.chapters.reduce((n, c) => n + c.lessons.length, 0)} lessons</span>
+                      <details key={t.id} className="group border-b border-[#dde2e3] last:border-0">
+                        <summary className="flex cursor-pointer list-none items-baseline justify-between gap-4 py-3.5 [&::-webkit-details-marker]:hidden">
+                          <span className="text-[18px] font-medium group-hover:underline">{t.name}{t.industry ? " (optional)" : ""}</span>
+                          <span className="shrink-0 text-[15.5px] text-[#5d666b]">{t.chapters.reduce((n, c) => n + c.lessons.length, 0)} lessons</span>
                         </summary>
-                        <div className="grid gap-x-8 gap-y-5 pb-7 pt-1 sm:grid-cols-2">
+                        <div className="grid gap-x-8 gap-y-5 pb-6 sm:grid-cols-2">
                           {t.chapters.map((c) => (
                             <div key={c.id}>
-                              <h4 className="text-[16px] font-bold">{c.title}</h4>
+                              <h4 className="text-[15.5px] font-semibold text-[#5d666b]">{c.title}</h4>
                               <ul>
                                 {c.lessons.map((x) => (
                                   <li key={x.id}>
-                                    <Link href={`/learn/${x.id}`} className="flex items-baseline justify-between gap-3 py-1 text-[17px] hover:underline">
+                                    <Link href={`/learn/${x.id}`} className="flex items-baseline justify-between gap-3 py-1 text-[16.5px] hover:underline">
                                       {x.title}
-                                      {isFreeLesson(x.id) && <span className="text-[14px] font-bold">Free</span>}
+                                      {isFreeLesson(x.id) && <span className="text-[14px] font-semibold text-[#087f5b]">Free</span>}
                                     </Link>
                                   </li>
                                 ))}
@@ -108,23 +69,12 @@ export default function Home() {
                       </details>
                     ))}
                   </div>
-                </div>
-              </section>
-            );
-          })}
-        </section>
-
-        <section className="bg-white">
-          <div className={`${wrap} grid items-center gap-10 py-16 sm:py-24 lg:grid-cols-[5fr_7fr]`}>
-            <div>
-              <h2 className={heading}>Training a team?</h2>
-              <p className="mt-5 max-w-[46ch] text-[19px] leading-[1.55] text-[#3b454a]">Give each person a seat, see who has finished what, and get reports for your skills plan. Practical days in Johannesburg put the same skills on real panels.</p>
-              <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-                <Link href="/pricing#companies" className={primary}>Prices for companies</Link>
-                <Link href="/pricing#institutions" className="text-[17px] font-semibold underline underline-offset-4">Colleges</Link>
-              </div>
-            </div>
-            <Image src="/machines/motor-starter.webp" alt="" width={1437} height={788} sizes="(min-width: 1024px) 760px, 100vw" className="h-auto w-full" />
+                </section>
+              );
+            })}
+            <p className="mt-12 border-t border-[#aeb7ba] pt-6 text-[17.5px] leading-[1.6]">
+              See the <Link href="/pricing" className="font-semibold underline underline-offset-4">prices</Link>. Training a team or a class? There are seats and reports for <Link href="/pricing#companies" className="font-semibold underline underline-offset-4">companies</Link> and <Link href="/pricing#institutions" className="font-semibold underline underline-offset-4">colleges</Link>.
+            </p>
           </div>
         </section>
       </main>

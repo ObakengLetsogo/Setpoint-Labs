@@ -8,33 +8,17 @@ import { LessonGate } from "@/components/teach/LessonGate";
 import { IconChevronLeft, IconChevronRight, IconList } from "@/components/ui/icons";
 import { catalog, metaOf } from "@/data/catalog";
 import { isSandbox } from "@/data/sandbox";
-import { unsetCount } from "@/engine/edit";
 import { startSync } from "@/lib/client/sync";
 import { bundleOf, useRig, useSim } from "@/store/sim";
+import { Coach } from "./Coach";
 import { CourseDrawer } from "./CourseDrawer";
 import { JobPanel, type JobTab } from "./JobPanel";
 import { LadderEditor } from "./LadderEditor";
 import { MachineView } from "./MachineView";
 import { OperatorPanel } from "./OperatorPanel";
+import { RunSwitch, SoundSwitch } from "./Switches";
 
 type View = "ladder" | "text" | "st";
-
-function RunSwitch() {
-  const running = useSim((s) => s.running);
-  const ready = useSim((s) => (s.codeLang === "st" ? Boolean(s.stProgram) : Boolean(s.program) && unsetCount(s.program) === 0));
-  const setRunning = useSim((s) => s.setRunning);
-  const side = "flex h-9 items-center gap-2 rounded-[5px] px-3.5 text-[14.5px] font-semibold transition-colors";
-  return (
-    <div role="group" aria-label="PLC mode" className="flex rounded-md bg-black/35 p-[3px]">
-      <button type="button" aria-pressed={!running} onClick={() => setRunning(false)} className={`${side} ${running ? "text-[#c5cdcf] hover:text-white" : "bg-[#e8eced] text-ink"}`}>
-        <span className={`h-2.5 w-2.5 rounded-[2px] ${running ? "bg-[#7d8a8f]" : "bg-[#d9480f]"}`} /> Stop
-      </button>
-      <button type="button" aria-pressed={running} disabled={!ready} title={ready ? "Run the program" : "Finish the program first"} onClick={() => !running && setRunning(true)} className={`${side} ${running ? "bg-[#0ca678] text-white" : "text-white hover:bg-white/10 disabled:opacity-40"}`}>
-        <span className={`h-2.5 w-2.5 rounded-full ${running ? "bg-white shadow-[0_0_0_4px_rgba(255,255,255,0.3)]" : "bg-[#38d9a9]"}`} /> {running ? "Running" : "Run"}
-      </button>
-    </div>
-  );
-}
 
 function TextEditor({ st }: { st: boolean }) {
   const lessonId = useSim((s) => s.lessonId);
@@ -149,6 +133,7 @@ export function Workspace({ lessonId }: { lessonId: string }) {
         )}
         <div className="ml-auto flex shrink-0 items-center gap-3">
           <Link href={user ? "/account" : `/login?next=${encodeURIComponent(`/learn/${lessonId}`)}`} className="hidden text-[14.5px] font-medium text-[#c5cdcf] hover:text-white md:block">{user ? user.name.split(" ")[0] : "Sign in"}</Link>
+          {open && <SoundSwitch />}
           {open && <RunSwitch />}
         </div>
       </header>
@@ -160,7 +145,7 @@ export function Workspace({ lessonId }: { lessonId: string }) {
           </aside>
           <div ref={right} className={`order-1 flex min-h-0 flex-col lg:order-2 ${sandbox ? "lg:col-span-2" : ""} ${pane === "program" || sandbox ? "flex-1" : ""}`}>
             <div className="flex h-[40dvh] shrink-0 flex-col lg:h-[var(--split)]" style={{ "--split": `${split}%` } as React.CSSProperties}>
-              <MachineView />
+              <MachineView><Coach mission={bundle?.mission} rigId={lesson?.rig} /></MachineView>
               <OperatorPanel />
             </div>
             <div role="separator" aria-orientation="horizontal" aria-label="Resize" onPointerDown={drag} className="hidden h-2 shrink-0 cursor-row-resize touch-none items-center justify-center bg-anthracite lg:flex">

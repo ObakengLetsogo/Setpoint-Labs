@@ -48,3 +48,7 @@ next-env.d.ts
 /storage/
 /test-results/
 /playwright-report/
+
+# Half-finished narration
+public/voice/*.wav
+public/voice/*.tmp.mp3

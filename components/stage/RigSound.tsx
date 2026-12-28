@@ -1,5 +1,6 @@
 "use client";
 
+import { isSpeaking } from "@/lib/client/narrator";
 import { useEffect } from "react";
 import { contactorClosed, type Physical } from "@/rigs/motorStarter";
 import { useSim } from "@/store/sim";
@@ -61,7 +62,7 @@ export function RigSound() {
       const speed = Number((s.physical as Record<string, unknown>).motorSpeed ?? 0);
       if (hum && ctx) {
         const t = ctx.currentTime;
-        hum.gain.gain.setTargetAtTime(on ? Math.min(1, speed) * 0.04 : 0, t, 0.08);
+        hum.gain.gain.setTargetAtTime(on ? Math.min(1, speed) * (isSpeaking() ? 0.012 : 0.03) : 0, t, 0.08);
         hum.osc.frequency.setTargetAtTime(40 + Math.min(1, speed) * 60, t, 0.08);
       }
       const now = s.rigId === "motor-starter" && contactorClosed(s.memory, s.physical as unknown as Physical);

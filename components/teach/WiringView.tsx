@@ -27,7 +27,7 @@ function deviceLayout(devices: string[]) {
   return map;
 }
 
-export function WiringView({ wires }: { wires: number[] }) {
+export function WiringView({ wires, live = false }: { wires: number[]; live?: boolean }) {
   const rig = useRig();
   const list = useMemo(() => rig.wiring.wires.filter((w) => wires.includes(w.n)), [wires, rig.wiring.wires]);
   const devices = useMemo(() => rig.wiring.devices.filter((d) => list.some((w) => w.device === d.id)), [list, rig.wiring.devices]);
@@ -35,7 +35,7 @@ export function WiringView({ wires }: { wires: number[] }) {
   const used = usedTerminals(wires, rig.wiring);
   const [step, setStep] = useState(1);
   const [playing, setPlaying] = useState(true);
-  const [signals, setSignals] = useState(false);
+  const [signals, setSignals] = useState(live);
   const memory = useSim((s) => s.memory);
   const reduce = useSim((s) => s.settings.reduceMotion);
   const inputs = useInputs();

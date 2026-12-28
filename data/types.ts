@@ -71,12 +71,29 @@ export interface Objective {
   done: string;
 }
 
+/**
+ * Something the teacher says when the learner does something. The first one that fits the moment is
+ * said, once, so the voice explains what is new and then stays out of the way.
+ */
+export interface Remark {
+  /** What happened: "press:start", "press:*", "release:start", "switch:estop", "run", "stop", "fault:jam", "trip", "stuck". */
+  on: string;
+  /** Judged two scans later, when the program has had time to react. Reads only its arguments. */
+  when?: (memory: Mem, inputs: Mem, running: boolean) => boolean;
+  say: string;
+  /** Tags to light up on the ladder while it is being said. */
+  show?: string[];
+  /** Worth repeating: a mistake that is still there. */
+  again?: boolean;
+}
+
 /** A lesson as a job to do: a machine with a problem, and a program that needs work. */
 export interface Mission {
   /** The job card: who is complaining, and about what. */
   job: string;
   start: string[];
   objectives: Objective[];
+  remarks: Remark[];
 }
 
 /** What a lesson author writes. Title, icon, track, number and rig come from data/curriculum.ts. */

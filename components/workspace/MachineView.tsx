@@ -1,11 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { markerScreen } from "@/components/stage/annotationBus";
 import { IconCrosshair, IconRotateLeft, IconRotateRight, IconZoomIn, IconZoomOut } from "@/components/ui/icons";
-import { BLUE, roomStyle } from "@/data/rooms";
 import type { Annotation } from "@/rigs/types";
 import { useRig, useSim } from "@/store/sim";
 
@@ -52,14 +51,14 @@ function PartTag({ a }: { a: Annotation }) {
 }
 
 /** The machine, filling its pane. */
-export function MachineView() {
+export function MachineView({ children }: { children?: ReactNode }) {
   const rig = useRig();
   const selected = useSim((s) => s.selected);
   const part = rig.parts.find((p) => p.id === selected);
   const { rotate, zoomBy, resetView, select } = useSim.getState();
   const btn = "h-9 w-9 items-center justify-center text-[#30393d] hover:bg-white";
   return (
-    <div className="room relative min-h-0 flex-1 overflow-hidden" style={roomStyle(BLUE)}>
+    <div className="stage-room relative min-h-0 flex-1 overflow-hidden">
       <Scene framing="full" />
       <div className="pointer-events-none absolute inset-0 [&>button]:pointer-events-auto">
         {rig.annotations.map((a) => (
@@ -75,7 +74,8 @@ export function MachineView() {
           <p className="mt-1.5 text-[14px] leading-[1.45] text-[#3b454a]">{part.description}</p>
         </div>
       )}
-      <div className="absolute bottom-3 right-3 flex overflow-hidden rounded-lg border border-black/10 bg-[#f4f6f6]/90 backdrop-blur">
+      {children}
+      <div className="absolute right-3 top-3 flex overflow-hidden rounded-lg border border-black/10 bg-[#f4f6f6]/90 backdrop-blur">
         <button type="button" aria-label="Turn left" onClick={() => rotate(-1)} className={`${btn} max-sm:hidden flex`}><IconRotateLeft size={16} /></button>
         <button type="button" aria-label="Turn right" onClick={() => rotate(1)} className={`${btn} max-sm:hidden flex`}><IconRotateRight size={16} /></button>
         <button type="button" aria-label="Zoom out" onClick={() => zoomBy(0.8)} className={`${btn} max-sm:hidden flex`}><IconZoomOut size={16} /></button>

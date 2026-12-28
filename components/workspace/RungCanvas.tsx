@@ -102,10 +102,12 @@ interface Ctx {
   selection: Selection | null;
   addressOf: (tag: string) => string | undefined;
   onSelect: (s: Selection, el: Element) => void;
+  /** Tags the teacher is talking about. */
+  told: string[];
 }
 
 /** A selectable instruction: click, tap or Enter opens it. */
-function Hit({ x, y, w, label, selected, onSelect, children }: { x: number; y: number; w: number; label: string; selected: boolean; onSelect: (el: Element) => void; children: ReactNode }) {
+function Hit({ x, y, w, label, selected, told, onSelect, children }: { x: number; y: number; w: number; label: string; selected: boolean; told: boolean; onSelect: (el: Element) => void; children: ReactNode }) {
   return (
     <g
       role="button"
@@ -124,7 +126,7 @@ function Hit({ x, y, w, label, selected, onSelect, children }: { x: number; y: n
         onSelect(e.currentTarget.querySelector("rect")!);
       }}
     >
-      <rect x={x + 5} y={y - 36} width={w - 10} height={70} rx={6} className={selected ? "rung-hit is-selected" : "rung-hit"} />
+      <rect x={x + 5} y={y - 36} width={w - 10} height={70} rx={6} className={selected ? "rung-hit is-selected" : told ? "rung-hit is-told" : "rung-hit"} />
       {children}
     </g>
   );
@@ -149,7 +151,7 @@ function Contact({ n, x, y, path, ctx }: { n: ContactNode; x: number; y: number;
   const closed = n.op === "XIO" ? !on : on;
   const name = n.tag === UNSET ? "no tag" : n.tag;
   return (
-    <Hit x={x} y={y} w={CELL} selected={selected} label={`${n.op === "XIC" ? "Normally open contact" : n.op === "XIO" ? "Normally closed contact" : n.op} ${name}, ${pout ? "passing power" : "not passing power"}`} onSelect={(el) => ctx.onSelect({ rung: ctx.index, path }, el)}>
+    <Hit x={x} y={y} w={CELL} selected={selected} told={ctx.told.includes(n.tag)} label={`${n.op === "XIC" ? "Normally open contact" : n.op === "XIO" ? "Normally closed contact" : n.op} ${name}, ${pout ? "passing power" : "not passing power"}`} onSelect={(el) => ctx.onSelect({ rung: ctx.index, path }, el)}>
       <Wire d={`M${x} ${y}H${cx - half}`} live={pin} />
       <Wire d={`M${cx + half} ${y}H${x + CELL}`} live={pout} />
       {box ? (
@@ -189,7 +191,7 @@ function Output({ o, k, x, y, live, ctx }: { o: OutputNode; k: number; x: number
   const done = Boolean(ctx.memory[`${o.tag}.DN`]);
   const half = coil ? 13 : 62;
   return (
-    <Hit x={x} y={y} w={OUT} selected={selected} label={`${o.op} ${o.tag === UNSET ? "no tag" : o.tag}, ${on || done ? "on" : "off"}`} onSelect={(el) => ctx.onSelect({ rung: ctx.index, output: k }, el)}>
+    <Hit x={x} y={y} w={OUT} selected={selected} told={ctx.told.includes(o.tag)} label={`${o.op} ${o.tag === UNSET ? "no tag" : o.tag}, ${on || done ? "on" : "off"}`} onSelect={(el) => ctx.onSelect({ rung: ctx.index, output: k }, el)}>
       <Wire d={`M${x} ${y}H${cx - half}`} live={live} />
       <Wire d={`M${cx + half} ${y}H${end}`} live={live} />
       {coil ? (
@@ -232,7 +234,7 @@ function Output({ o, k, x, y, live, ctx }: { o: OutputNode; k: number; x: number
   );
 }
 
-export function RungCanvas({ rung, index, width, trace, memory, selection, drops, aim, addressOf, onSelect, onDropClick }: {
+export function RungCanvas({ rung, index, width, trace, memory, selection, drops, aim, told, addressOf, onSelect, onDropClick }: {
   rung: Rung;
   index: number;
   width: number;
@@ -241,13 +243,14 @@ export function RungCanvas({ rung, index, width, trace, memory, selection, drops
   selection: Selection | null;
   drops: Drop[];
   aim: string | null;
+  told: string[];
   addressOf: Ctx["addressOf"];
   onSelect: Ctx["onSelect"];
   onDropClick: (d: Drop) => void;
 }) {
   const nodes = trace?.nodes ?? {};
   const power = Boolean(trace?.power);
-  const ctx: Ctx = { index, memory, nodes, selection, addressOf, onSelect };
+  const ctx: Ctx = { index, memory, nodes, selection, addressOf, onSelect, told };
   const height = rungHeight(rung);
   const items: ReactNode[] = [];
   const wires: ReactNode[] = [];

@@ -34,7 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   calloutLabels: true,
   floorGrid: true,
   turntable: false,
-  sound: false,
+  sound: true,
   voice: true,
   reduceMotion: false,
 };
