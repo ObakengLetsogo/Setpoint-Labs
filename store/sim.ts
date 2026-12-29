@@ -380,8 +380,10 @@ const simStore: StateCreator<SimState> = (set, get) => {
     },
 
     setLesson: (id) => {
-      const { sources, running, stSources } = get();
+      const { sources, running, stSources, lessonId: left } = get();
       if (running) get().setRunning(false);
+      // After a page load the lesson being left is not in the cache, so its view cannot be trusted.
+      const leftText = left !== id && (!bundleCache.has(left) || Boolean(bundleCache.get(left)?.st));
       const lesson = bundleCache.get(id);
       if (!lesson && !isSandbox(id)) void get().loadContent(id);
       const rigOptions = (lesson?.rigOptions ?? {}) as RigOptions;
@@ -392,7 +394,7 @@ const simStore: StateCreator<SimState> = (set, get) => {
         lessonId: id,
         rigOptions,
         // Lessons written in structured text open in it; the next lesson goes back to ladder.
-        ...(lesson?.st ? { codeLang: "st" as const } : bundleCache.get(get().lessonId)?.st && get().lessonId !== id ? { codeLang: "ladder" as const } : {}),
+        ...(lesson?.st ? { codeLang: "st" as const } : leftText ? { codeLang: "ladder" as const } : {}),
         // Keep a loading lesson's slot empty, so its program is filled in when it arrives.
         sources: sources[id] === undefined && (lesson || isSandbox(id)) ? { ...sources, [id]: source } : sources,
         ...compile(source),

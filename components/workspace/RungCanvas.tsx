@@ -179,6 +179,9 @@ function Contact({ n, x, y, path, ctx }: { n: ContactNode; x: number; y: number;
   );
 }
 
+/** Characters that fit on one line of an output box. */
+const FITS = 16;
+
 function Output({ o, k, x, y, live, ctx }: { o: OutputNode; k: number; x: number; y: number; live: boolean; ctx: Ctx }) {
   const cx = x + OUT / 2;
   const end = x + OUT;
@@ -190,6 +193,20 @@ function Output({ o, k, x, y, live, ctx }: { o: OutputNode; k: number; x: number
   const acc = Number(ctx.memory[`${o.tag}.ACC`] ?? 0);
   const done = Boolean(ctx.memory[`${o.tag}.DN`]);
   const half = coil ? 13 : 62;
+  const sum = `${o.src?.[0]} ${SIGN[o.op]} ${o.src?.[1]}`;
+  const text = timer
+      ? `${(acc / 1000).toFixed(1)} of ${(o.preset! / 1000).toFixed(1)} s`
+      : counter
+        ? `${acc} of ${o.preset}`
+        : o.op === "MOV"
+          ? `${o.src![0]} → ${num(ctx.memory[o.tag])}`
+          : o.op === "PID"
+            ? `${o.src![0]} → ${o.src![2]}`
+            : o.op === "RES"
+              ? "back to zero"
+              : `${sum} = ${num(ctx.memory[o.tag])}`;
+  // A sum too long for its box puts the answer on a line of its own.
+  const lines = text.length > FITS && text.startsWith(`${sum} = `) ? [sum, text.slice(sum.length + 1)] : [text];
   return (
     <Hit x={x} y={y} w={OUT} selected={selected} told={ctx.told.includes(o.tag)} label={`${o.op} ${o.tag === UNSET ? "no tag" : o.tag}, ${on || done ? "on" : "off"}`} onSelect={(el) => ctx.onSelect({ rung: ctx.index, output: k }, el)}>
       <Wire d={`M${x} ${y}H${cx - half}`} live={live} />
@@ -215,19 +232,11 @@ function Output({ o, k, x, y, live, ctx }: { o: OutputNode; k: number; x: number
           <text x={cx} y={y - 9} textAnchor="middle" className={o.tag === UNSET ? "rung-tag is-unset" : "rung-boxtext"}>
             {o.op} {o.tag === UNSET ? "choose a tag" : o.tag.length > 11 ? `${o.tag.slice(0, 10)}…` : o.tag}
           </text>
-          <text x={cx} y={y + 8} textAnchor="middle" className="rung-addr">
-            {timer
-              ? `${(acc / 1000).toFixed(1)} of ${(o.preset! / 1000).toFixed(1)} s`
-              : counter
-                ? `${acc} of ${o.preset}`
-                : o.op === "MOV"
-                  ? `${o.src![0]} → ${num(ctx.memory[o.tag])}`
-                  : o.op === "PID"
-                    ? `${o.src![0]} → ${o.src![2]}`
-                    : o.op === "RES"
-                      ? "back to zero"
-                      : `${o.src![0]} ${SIGN[o.op]} ${o.src![1]} = ${num(ctx.memory[o.tag])}`}
-          </text>
+          {lines.map((line, n) => (
+            <text key={n} x={cx} y={y + 8 + n * 13 - (lines.length - 1) * 2} textAnchor="middle" className="rung-addr" {...(line.length > FITS ? { textLength: half * 2 - 8, lengthAdjust: "spacingAndGlyphs" } : {})}>
+              {line}
+            </text>
+          ))}
         </>
       )}
     </Hit>
