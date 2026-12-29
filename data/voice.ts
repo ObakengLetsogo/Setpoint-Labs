@@ -55,6 +55,7 @@ export const spoken = (text: string) =>
     .replace(/\b(GRT|GEQ|LES|LEQ|EQU|NEQ)\(([^,)]+),\s*([^)]+)\)/g, (_, op: string, x: string, y: string) => `the compare, ${x} ${COMPARE[op]} ${y},`)
     .replace(/%?\b([IQM])(\d)\.(\d)\b/g, (_, k: string, a: string, b: string) => `${k} ${DIGIT[+a]} point ${DIGIT[+b]}`)
     .replace(/\b([A-Za-z]\w*)\.(DN|ACC|PRE)\b/g, (_, t: string, f: string) => `${t} ${{ DN: "done", ACC: "accumulated", PRE: "preset" }[f]}`)
+    .replace(/\b61131\b/g, "6 1 1 3 1")
     .replace(/(\d)\s*%/g, "$1 percent")
     .replace(/(\d)\s*V\b/g, "$1 volts")
     .replace(/(\d)\s*mA\b/g, "$1 milliamps")

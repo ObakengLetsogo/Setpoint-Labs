@@ -33,6 +33,13 @@ describe("Expert programming lessons", () => {
       p.estopPressed = t > 25 && t < 27;
     }, 30).reached).toBe(4);
   });
+  it("e-structure never starts the belt with the press that clears an abort", () => {
+    const { mem } = play(conveyor, "e-structure", (t, p) => {
+      p.estopPressed = t > 2 && t < 4;
+      p.startPressed = t > 5 && t < 9;
+    }, 12);
+    expect(mem.State).toBe(1);
+  });
   it("e-arrays fills the ring buffer and spots a slow feed", () => {
     const { reached, mem } = play(conveyor, "e-arrays", (t, p) => {
       p.startPressed = tap(t, 1);

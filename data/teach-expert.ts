@@ -13,7 +13,7 @@ export const TEACH_EXPERT: Record<string, LessonTeach> = {
       "Switch the PLC to RUN. State reads 1, Stopped.",
       "Tap Start: 2, Starting, for 2 s, then 3, Execute.",
       "Press Stop: 4, Stopping, for 3 s with the belt running empty, then 1.",
-      "Start again, then press the E-stop: 5, Aborted. Release it and tap Start to return to Stopped.",
+      "Start again, then press the E-stop: 5, Aborted. Release it and tap Start to return to Stopped. A second tap runs it.",
       "Add a state 6, Held, entered from Execute while the exit eye is blocked, and left when it clears.",
     ],
     between: BETWEEN,

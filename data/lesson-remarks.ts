@@ -3,10 +3,14 @@
 // Server only: this describes how paid lessons work.
 
 import { BLOCKED, FOUNDATION_REMARKS } from "./remarks-foundation";
+import { EXPERT_REMARKS } from "./remarks-expert";
+import { PROFESSIONAL_REMARKS } from "./remarks-professional";
 import type { Remark } from "./types";
 
 export const LESSON_REMARKS: Record<string, Remark[]> = {
   ...FOUNDATION_REMARKS,
+  ...PROFESSIONAL_REMARKS,
+  ...EXPERT_REMARKS,
   "f-why": [
     ...BLOCKED,
     { on: "press:start", when: (m, i) => Boolean(m.Motor_Run) && !i.Stop_PB, say: "Start gives power a way in. The rung reads true, so the PLC turns the motor on. No relay was wired to do that.", show: ["Start_PB", "Motor_Run"] },
